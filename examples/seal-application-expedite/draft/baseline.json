@@ -42,7 +42,8 @@
     { "key": "total_amount", "label": "合同金额", "value": "¥320,000.00", "readonly": true },
     { "key": "seal_type", "label": "印章类型", "value": "合同专用章（2 份）", "readonly": true },
     { "key": "doc_name", "label": "用印文件", "value": "2026 年华东区云主机框架采购补充协议.pdf", "readonly": true },
-    { "key": "reason", "label": "用印说明", "value": "客户要求 6 月 30 日前完成双签归档，用于季度末回款结算。", "readonly": false, "multiline": true }
+    { "key": "reason", "label": "用印说明", "value": "客户要求 6 月 30 日前完成双签归档，用于季度末回款结算。", "readonly": true, "multiline": true },
+    { "key": "expedite_reason", "label": "加急原因", "value": "", "readonly": false, "multiline": true, "visible_scenes": ["expedite_editing", "expedited"], "placeholder": "请填写紧急签约/回款背景等加急原因（必填）" }
   ],
   "items": [
     { "id": "doc_1", "name": "2026 年华东区云主机框架采购补充协议.pdf", "spec": "合同专用章（骑缝章+落款章）", "qty": 2, "unit_price": 160000 }

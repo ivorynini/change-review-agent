@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "case_id": "seal-application-expedite",
+  "approval_id": "APR-SEAL-LIVE-001",
+  "approval_mode": "live_user",
+  "is_live_user_approval": true,
+  "notice": "用户已在 DeepSeek Harness 对话中阅读完整 R-01/R-02/R-03 清单并显式批准生成本地评审页与验收。",
+  "approved_by": "repository-owner",
+  "approved_at": "2026-12-31T09:47:06.875Z",
+  "approved_change_ids": [
+    "R-01",
+    "R-02",
+    "R-03"
+  ],
+  "digests": {
+    "baseline_sha256": "93dc6451a01a16580da4e7c3471ce2fed5ad919d03595d65b30e64ab5286491f",
+    "changes_sha256": "969e925662932ace54d24c22eb9b866bf16f3bd4719238d096fd1f074177d4c8",
+    "prototype_sha256": "e4b327909096f04eb5a266aa0cff03569b8c9850aeeb977cd6f2a874ccbd7a2c",
+    "inputs_sha256": "d5c519d6251ec3c615443e5c4f99ed8e5ac9254a80656940e3c2d2e30d222ead"
+  }
+}

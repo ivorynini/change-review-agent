@@ -1,41 +1,44 @@
 # 真输入运行记录：用印申请加急（`examples/seal-application-expedite/`）
 
 ## 1. 运行环境与诚实状态声明
-- **原生 Codex CLI 运行时**：**未验证**（本机检查 `Get-Command codex` 为空，仅安装了 ChatGPT Desktop 应用，无可用的独立 Codex CLI 执行环境）。
-- **本次实际执行方式**：在 DeepSeek Harness 会话中严格按 `.agents/skills/change-review/SKILL.md` 执行了真实输入的前半程——**读图（`read_image`）→ 读需求与规则 → 证据拆解 → 冲突识别与阻塞提问 → 生成未审批草案**，并在人工澄清与显式确认门禁处**真实停下**。
-- **严守门禁（零冒充）**：
-  - 未预喂任何 `baseline.json`、`changes.json` 或预置答案；
-  - **未**自行签发 `approval_mode: "live_user"`，也**未**使用 `test_fixture` 冒充真实运行；
-  - 尚未生成 `prototype.json`、`approval.json` 与正式 `review.html`；
-  - 运行 `node src/cli.mjs validate --dir examples/seal-application-expedite/draft --inputs examples/seal-application-expedite/inputs` 实测返回 `exit code 1`（`MISSING_PROTOTYPE`），明确阻断渲染。
+- **实际运行环境**：**DeepSeek Harness**（本机检查 `Get-Command codex` 为空，未安装独立 Codex CLI；**原生 Codex CLI 端到端未验证**，不写作原生 Codex 已验收）。
+- **当前阶段状态**：**已完成全流程本地验收**（读图 → 证据拆解 → 冲突识别 → 用户实时澄清 `Q-01`/`Q-02` → 展示完整草案 → 用户显式批准 `R-01`/`R-02`/`R-03` → 写入 `live_user` 审批 `APR-SEAL-LIVE-001` → 校验渲染 `review.html` → 真实无头 Chrome CDP 逐项点验通过）。
+- **门禁与发布边界**：
+  - 严格区分「回答澄清问题」与「显式批准草案」，收到用户单独的显式批准指令后才写入 `approval_mode: "live_user"` 并渲染 HTML；
+  - 未推送 GitHub，未开启 GitHub Pages。
 
 ---
 
-## 2. 原始输入文件（可检查）
-1. `inputs/screenshot.png`（新合成的 1280×920「用印申请详情 `SEAL-2026-0309`」截图）
-2. `inputs/request.md`（短需求：紧急签约场景下希望增加「申请加急用印」按钮，优先安排盖章）
-3. `inputs/rules.md`（简短规则：三级审批、`SEAL-01` 顺序排队不支持跳过法务或插队、`SEAL-02` 历史留痕不可删除、双角色说明）
+## 2. 用户实时澄清决策记录
+- **`Q-01`（加急流转与队列范围）**：保留法务审核，不跳过任何节点。成功申请加急后，单据仍为「法务审核中」，另显示「已加急」标记。PRD 说明法务队列内优先处理；本次原型不做队列页面。
+- **`Q-02`（权限、必填与防重）**：仅原申请人可在「法务审核中」发起加急，且必须填写非空的加急原因。同一单据成功申请后不可重复申请。法务审核人可查看加急标记和原因，但不能代申请。
 
 ---
 
-## 3. Step 1 读图与证据拆解产出
-已落盘至 `draft/baseline.json` 与 `draft/changes.json`：
-- **视觉证据（`screenshot.png`）**：单号 `SEAL-2026-0309`、状态「法务审核中」、右上仅「下载附件」「撤回申请」两个按钮、蓝色横幅引用 `SEAL-01` 提示按提交顺序排队、审批进度节点 2「法务合规审核（陆遥 · 排队第 9 位）」审批中、2 条历史记录。
-- **文档证据（`rules.md` / `request.md`）**：三级串行节点、`SEAL-01` 排队与必审规则、`SEAL-02` 留痕规则（未受本次需求挑战，默认保留，不重复追问）。
-- **明确标注的未知项（`unknown_fields`）**：后台排队排序算法、加急额度、通知通道，以及截图无法证明的后端按钮鉴权实现。
+## 3. 完整待确认变更清单（状态均为 `pending`，待用户显式确认）
+- **`R-01`（`add` · 主定位 `legal_review_after / btn_apply_expedite` + 联动 `status_banner`）**：法务审核中仅向原申请人开放「申请加急用印」入口并更新顶部提示横幅，点击进入填写态且强制校验「加急原因」非空（留空阻断提交）；Before 与法务审核人视角不可见。
+- **`R-02`（`modify` · 主定位 `expedited / header_status` + 联动 `field_expedite_reason`、`review_history`）**：提交非空加急原因后，保留主状态「法务审核中」并新增「已加急」徽标，保留全部 3 个审批节点（不跳过法务审核），展示只读加急原因与新增历史记录（保留原 2 条记录），隐藏「申请加急用印」防止重复申请；法务审核人视角可查看「已加急」标记与原因但不可代申请。
+- **`R-03`（`modify` · `prd_only`）**：法务待审队列内优先调度处理（PRD 规则说明，本次单详情页原型不做队列页面）。
 
 ---
 
-## 4. Step 2 冲突识别与阻塞追问（待用户确认）
-- **识别冲突 `C-01`**：需求「优先安排盖章」与既有规则 `SEAL-01`（法务审核按提交顺序排队，不支持跳过法务或插队）直接冲突。
-- **待用户回复的 2 个阻塞性问题**：
-  1. **`Q-01`（加急语义与法务节点流转）**：点击「申请加急用印」后，是作为 `SEAL-01` 的受限例外**仅在法务队列内标记加急优先处理（仍须经过节点 2 法务合规审核）**，还是允许**跳过法务审核直接流转至节点 3「印章管理员盖章」**？
-  2. **`Q-02`（角色边界与触发条件）**：哪些角色在「法务审核中」可见并点击「申请加急用印」（仅用印申请人郑言，还是法务审核人陆遥也可操作）？申请加急时是否必须填写「加急原因」且单据加急后禁用重复申请？
+## 4. 校验器实测记录
+1. **结构与基线差异预校验（`--allow-unapproved`）**：`Validation PASSED (3 changes: R-01, R-02, R-03)`（exit code 0）。
+2. **正式门禁拦截（未审批状态）**：运行 `node src/cli.mjs validate --dir examples/seal-application-expedite/draft --inputs examples/seal-application-expedite/inputs` 返回 `exit code 1`，报 `UNAPPROVED_CHANGE_ITEM`（`R-01`、`R-02`、`R-03`）与 `MISSING_APPROVAL`。
+3. **独立复验「结构完整夹具 + 1 个未决阻塞问题」**：
+   - 使用结构完整的临时副本（`baseline.json` + `changes.json` + `prototype.json` 全部齐全有效，仅将 `Q-01.status` 置为 `pending`）：
+   - 运行 `node src/cli.mjs approve` → `exit code 1`，不写 `approval.json`，stderr 明确仅报 `UNRESOLVED_BLOCKING_QUESTION`；
+   - 构造匹配 SHA-256 的 `approval.json` 后运行 `node src/cli.mjs render` → `exit code 1`，不写 HTML，stderr 明确仅报 `UNRESOLVED_BLOCKING_QUESTION`（不再出现 `MISSING_PROTOTYPE`）。
+   - 该场景已固化为自动化回归测试第 19 项（`tests/validate-and-render.test.mjs`）。
 
 ---
 
-## 5. 待确认后的后续步骤（当前状态：**待确认 / 未验证**）
-- [ ] 用户回复 `Q-01` / `Q-02`
-- [ ] 更新 `draft/changes.json` 并起草 `draft/prototype.json`，向用户展示最终编号变更清单
-- [ ] 用户显式确认变更清单后执行 `node src/cli.mjs approve --mode live_user` 与 `render`
-- [ ] 使用真实无头 Chrome 执行浏览器点验并补充验收截图与结论
+## 5. 用户批准后的生成与浏览器点验记录（已完成）
+- [x] 用户明确确认批准 `R-01` / `R-02` / `R-03` 变更清单
+- [x] 写入 `draft/approval.json`（`approval_mode: "live_user"`, `approval_id: "APR-SEAL-LIVE-001"`）并渲染 `examples/seal-application-expedite/review.html`（76,467 字节）
+- [x] 运行真实无头 Chrome CDP 浏览器验收（`node tests/browser-acceptance.mjs`）及人工核查 3 张实测截图，全部通过（0 Console Error / 0 Page Exception）：
+  - **Before 视图**：无「申请加急用印」按钮，无「加急原因」字段；
+  - **原因留空拦截**：原申请人点击「申请加急用印」后不填原因直接提交 → 停留在填写态，显示红色校验提示「请填写必填项：加急原因」，不修改状态、不写历史记录（实测过程中同时暴露并修复了编辑态临时丢弃历史记录列表展示的 `render.mjs` 缺陷，已同步重渲染全部 3 份 HTML 并复测通过）；
+  - **非空提交后状态与节点**：主状态仍为「法务审核中」，旁侧显示「已加急」标记；全部 3 个审批节点保留（节点 1 已通过、节点 2 法务合规审核仍为审批中、节点 3 未开始，不跳过任何节点）；原 2 条历史记录完整保留并追加第 3 条加急记录；
+  - **禁止重复申请**：提交成功后原申请人视角不再显示「申请加急用印」按钮；
+  - **法务审核人视角**：未加急与已加急状态下均无「申请加急用印」按钮（不能代申请），已加急状态下可清晰查看「已加急」标记、加急原因与 3 条历史记录。

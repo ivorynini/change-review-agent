@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "case_id": "seal-application-expedite",
+  "page_family": "b2b-detail-page",
+  "initial_view": "after",
+  "initial_role_id": "applicant",
+  "initial_scene_id": "legal_review_after",
+  "scenes": [
+    {
+      "id": "legal_review_after",
+      "label": "法务审核中（可申请加急）",
+      "description": "After 初始查看态：仅原申请人可见「申请加急用印」主按钮，法务审核人不可见。",
+      "status": {
+        "code": "legal_review",
+        "label": "法务审核中",
+        "tone": "info"
+      },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "info",
+        "title": "法务合规审核排队中 · 紧急签约可申请队列加急",
+        "text": "受限例外生效：原申请人可点击右上角「申请加急用印」并填写加急原因以在法务队列内优先处理（仍须经过法务审核，不跳过节点）；法务审核人不可代申请。",
+        "change_ids": ["R-01"]
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "部门负责人审批", "owner": "宋宁", "status": "approved", "time": "2026-06-28 10:02" },
+          { "id": "node_2", "name": "法务合规审核", "owner": "陆遥", "status": "active", "time": "排队第 9 位" },
+          { "id": "node_3", "name": "印章管理员盖章", "owner": "行政印章组", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": false,
+      "editable_fields": [],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_download",
+          "anchor_id": "btn_download",
+          "label": "下载附件",
+          "style": "secondary",
+          "visible_roles": ["applicant", "legal"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：下载用印合同 PDF 附件（本次变更未修改此控件）。"
+          }
+        },
+        {
+          "id": "btn_withdraw",
+          "anchor_id": "btn_withdraw",
+          "label": "撤回申请",
+          "style": "secondary",
+          "visible_roles": ["applicant"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：盖章前撤回用印申请（本次变更未修改此控件）。"
+          }
+        },
+        {
+          "id": "btn_apply_expedite",
+          "anchor_id": "btn_apply_expedite",
+          "label": "申请加急用印",
+          "style": "primary",
+          "visible_roles": ["applicant"],
+          "change_ids": ["R-01"],
+          "action": {
+            "type": "open_editor",
+            "target_scene_id": "expedite_editing",
+            "change_id": "R-01",
+            "toast": "请填写必填的「加急原因」后提交（R-01）；提交后仍需完成法务合规审核。"
+          }
+        }
+      ],
+      "preserve_history": true
+    },
+    {
+      "id": "expedite_editing",
+      "label": "填写加急原因（提交前校验）",
+      "description": "原申请人填写必填的加急原因，留空不可提交。",
+      "status": {
+        "code": "expedite_editing",
+        "label": "法务审核中（填写加急申请）",
+        "tone": "warn"
+      },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "warn",
+        "title": "正在填写加急用印申请 · SEAL-2026-0309",
+        "text": "请填写非空的「加急原因」。提交后单据仍保留在「法务审核中」不跳过法务节点，同一单据仅可成功申请一次加急。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "部门负责人审批", "owner": "宋宁", "status": "approved", "time": "2026-06-28 10:02" },
+          { "id": "node_2", "name": "法务合规审核", "owner": "陆遥", "status": "active", "time": "排队第 9 位" },
+          { "id": "node_3", "name": "印章管理员盖章", "owner": "行政印章组", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": true,
+      "editable_fields": ["expedite_reason"],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_cancel_expedite",
+          "anchor_id": "btn_cancel_expedite",
+          "label": "取消",
+          "style": "secondary",
+          "visible_roles": ["applicant"],
+          "action": {
+            "type": "cancel_edit",
+            "target_scene_id": "legal_review_after",
+            "toast": "已取消加急申请，未产生状态变更。"
+          }
+        },
+        {
+          "id": "btn_submit_expedite",
+          "anchor_id": "btn_submit_expedite",
+          "label": "确认提交加急",
+          "style": "primary",
+          "visible_roles": ["applicant"],
+          "change_ids": ["R-02"],
+          "action": {
+            "type": "submit_transition",
+            "target_scene_id": "expedited",
+            "change_id": "R-02",
+            "require_non_empty": ["expedite_reason"],
+            "preserve_history": true,
+            "append_history": {
+              "actor": "郑言",
+              "time": "2026-06-28 11:20",
+              "node": "加急申请",
+              "action": "申请加急用印",
+              "note_field": "expedite_reason",
+              "note_prefix": "已申请法务队列加急，原因："
+            },
+            "toast": "加急申请成功（R-02）：单据仍为「法务审核中」并已显示「已加急」标记，不可重复申请。"
+          }
+        }
+      ],
+      "preserve_history": true
+    },
+    {
+      "id": "expedited",
+      "label": "法务审核中（已加急 · 不可重复申请）",
+      "description": "加急生效态：主状态仍为「法务审核中」+「已加急」标记，保留全部 3 个节点，展示加急原因，移除重复申请入口，法务审核人可查看标记与原因但不可代申请。",
+      "status": {
+        "code": "legal_review_expedited",
+        "label": "法务审核中",
+        "tone": "info",
+        "extra_badge": {
+          "label": "已加急",
+          "tone": "danger"
+        }
+      },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "warn",
+        "title": "已标记加急 · 当前仍由法务合规审核（优先处理）",
+        "text": "本单已成功申请加急并在法务队列优先安排（不跳过法务合规审核），同一单据不可重复申请加急；法务审核人可在下方查看加急原因。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "部门负责人审批", "owner": "宋宁", "status": "approved", "time": "2026-06-28 10:02" },
+          { "id": "node_2", "name": "法务合规审核", "owner": "陆遥", "status": "active", "time": "已加急 · 队列优先" },
+          { "id": "node_3", "name": "印章管理员盖章", "owner": "行政印章组", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": false,
+      "editable_fields": [],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_download",
+          "anchor_id": "btn_download",
+          "label": "下载附件",
+          "style": "secondary",
+          "visible_roles": ["applicant", "legal"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：下载用印合同 PDF 附件（本次变更未修改此控件）。"
+          }
+        },
+        {
+          "id": "btn_withdraw",
+          "anchor_id": "btn_withdraw",
+          "label": "撤回申请",
+          "style": "secondary",
+          "visible_roles": ["applicant"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：盖章前撤回用印申请（本次变更未修改此控件）。"
+          }
+        }
+      ],
+      "preserve_history": true
+    }
+  ]
+}

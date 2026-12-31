@@ -295,3 +295,41 @@ test('negative (diff check): undeclared control label, role visibility, or added
   assert.equal(addErr.control_id, 'btn_secret');
   assert.equal(addErr.diff_type, 'control_added');
 });
+
+test('negative (complete fixture): keeping 1 pending blocking question blocks BOTH approve (requireApproval:false) and render (with matching approval) specifically with UNRESOLVED_BLOCKING_QUESTION', () => {
+  const draftDir = path.join(ROOT, 'examples', 'seal-application-expedite', 'draft');
+  const inputs = path.join(ROOT, 'examples', 'seal-application-expedite', 'inputs');
+  const baseline = JSON.parse(fs.readFileSync(path.join(draftDir, 'baseline.json'), 'utf8'));
+  const changes = JSON.parse(fs.readFileSync(path.join(draftDir, 'changes.json'), 'utf8'));
+  const prototype = JSON.parse(fs.readFileSync(path.join(draftDir, 'prototype.json'), 'utf8'));
+
+  // Keep structurally complete bundle, set all changes approved, but leave Q-01 pending!
+  changes.changes.forEach((c) => { c.status = 'approved'; });
+  changes.open_questions[0].status = 'pending';
+
+  // 1) Pre-approval gate (used by CLI approve) must fail SOLELY with UNRESOLVED_BLOCKING_QUESTION (not MISSING_PROTOTYPE)
+  const preRes = validateBundle({ baseline, changes, prototype, inputsDir: inputs, requireApproval: false });
+  assert.equal(preRes.ok, false);
+  assert.deepEqual(preRes.errors.map((e) => e.code), ['UNRESOLVED_BLOCKING_QUESTION']);
+
+  // 2) Formal render gate (even with matching SHA-256 approval) must also fail SOLELY with UNRESOLVED_BLOCKING_QUESTION
+  const digests = computeArtifactDigests({ baseline, changes, prototype, inputsDir: inputs });
+  const approval = {
+    schema_version: '1.0',
+    case_id: baseline.case_id,
+    approval_id: 'APR-TEST-UBQ',
+    approval_mode: 'test_fixture',
+    is_live_user_approval: false,
+    approved_by: 'unit-test',
+    approved_at: new Date().toISOString(),
+    approved_change_ids: changes.changes.map((c) => c.id),
+    digests,
+  };
+  assert.throws(
+    () => renderReviewHtml({ baseline, changes, prototype, approval, inputsDir: inputs }),
+    (err) => {
+      const codes = err.validation?.errors.map((e) => e.code) || [];
+      return codes.length === 1 && codes[0] === 'UNRESOLVED_BLOCKING_QUESTION';
+    }
+  );
+});

@@ -348,6 +348,153 @@ async function runSecondExampleAcceptance(cdp, screenshotDir) {
   console.log('✓ Browser acceptance PASSED for examples/expense-withdraw-cleanup/review.html');
 }
 
+async function runSealExampleAcceptance(cdp, screenshotDir) {
+  const sealPath = path.join(ROOT, 'examples', 'seal-application-expedite', 'review.html');
+  if (!fs.existsSync(sealPath)) return;
+  const sealUrl = pathToFileURL(sealPath).href;
+  await cdp.goto(sealUrl);
+
+  // 1. Live approval pill visible & Before view has NO expedite entry or expedite_reason field
+  const approvalText = await cdp.evalJs(`return document.getElementById('approvalPill')?.textContent;`);
+  assert.ok(approvalText.includes('已审批确认'), `Expected live_user approval pill, got: ${approvalText}`);
+
+  await cdp.evalJs(`document.getElementById('btnViewBefore').click();`);
+  const beforeSeal = await cdp.evalJs(`
+    return {
+      recordId: document.querySelector('[data-testid="record-id"]')?.textContent,
+      status: document.querySelector('[data-testid="status-badge"]')?.textContent,
+      hasApplyBtn: Boolean(document.querySelector('[data-ctrl-id="btn_apply_expedite"]')),
+      hasReasonField: Boolean(document.querySelector('[data-anchor-id="field_expedite_reason"]')),
+    };
+  `);
+  assert.equal(beforeSeal.recordId, 'SEAL-2026-0309');
+  assert.equal(beforeSeal.status, '法务审核中');
+  assert.equal(beforeSeal.hasApplyBtn, false, 'Before view must NOT have expedite button');
+  assert.equal(beforeSeal.hasReasonField, false, 'Before view must NOT show expedite_reason');
+
+  // 2. After view: legal reviewer CANNOT see expedite button (cannot apply on behalf)
+  await cdp.evalJs(`
+    document.getElementById('btnViewAfter').click();
+    const sel = document.getElementById('roleSelect');
+    sel.value = 'legal';
+    sel.dispatchEvent(new Event('change'));
+  `);
+  const legalBeforeExpedite = await cdp.evalJs(`return Boolean(document.querySelector('[data-ctrl-id="btn_apply_expedite"]'));`);
+  assert.equal(legalBeforeExpedite, false, 'Legal reviewer must NOT see apply-expedite button');
+
+  // 3. Switch to applicant: sees apply button + R-01 markers on button & banner; R-03 is PRD-only
+  await cdp.evalJs(`
+    const sel = document.getElementById('roleSelect');
+    sel.value = 'applicant';
+    sel.dispatchEvent(new Event('change'));
+  `);
+  const applicantInitial = await cdp.evalJs(`
+    return {
+      hasApplyBtn: Boolean(document.querySelector('[data-ctrl-id="btn_apply_expedite"]')),
+      r01Markers: document.querySelectorAll('[data-marker-change-id="R-01"]').length,
+      hasR03PrdOnly: Boolean(document.querySelector('[data-prd-card-id="R-03"] .target-tag.prd-only')),
+    };
+  `);
+  assert.equal(applicantInitial.hasApplyBtn, true);
+  assert.equal(applicantInitial.r01Markers, 2, 'R-01 must appear on both btn_apply_expedite and status_banner');
+  assert.equal(applicantInitial.hasR03PrdOnly, true);
+
+  // 4. Empty expedite_reason MUST block submission with validation error!
+  await cdp.evalJs(`
+    document.querySelector('[data-ctrl-id="btn_apply_expedite"]').click();
+    document.querySelector('[data-ctrl-id="btn_submit_expedite"]').click();
+  `);
+  const emptyBlocked = await cdp.evalJs(`
+    return {
+      sceneText: document.getElementById('sceneChip')?.textContent,
+      errorText: document.querySelector('.field-error')?.textContent,
+      histCount: document.querySelectorAll('[data-testid="review-history"] .history-row').length,
+      hasExtraBadge: Boolean(document.querySelector('[data-testid="extra-badge"]')),
+    };
+  `);
+  assert.ok(emptyBlocked.sceneText.includes('填写加急原因'), `Must remain in editing scene when reason empty, got: ${emptyBlocked.sceneText}`);
+  assert.ok(emptyBlocked.errorText && emptyBlocked.errorText.includes('加急原因'), `Must show required error, got: ${emptyBlocked.errorText}`);
+  assert.equal(emptyBlocked.histCount, 2, 'Empty submit must NOT append history');
+  assert.equal(emptyBlocked.hasExtraBadge, false);
+
+  if (screenshotDir) {
+    await cdp.screenshot(path.join(screenshotDir, 'seal-empty-blocked.png'));
+  }
+
+  // 5. Fill non-empty expedite_reason & submit -> verify status stays 「法务审核中」 + 「已加急」,
+  //    all 3 nodes preserved (node 2 still active, NOT skipped!), history preserved + appended,
+  //    and applicant CANNOT apply again (btn_apply_expedite gone)!
+  const reasonVal = '华东大客户季度末 6 月 30 日前必须完成双签归档，涉及 32 万季度回款结算。';
+  await cdp.evalJs(`
+    const input = document.querySelector('[data-edit-field="expedite_reason"]');
+    input.value = ${JSON.stringify(reasonVal)};
+    input.dispatchEvent(new Event('input'));
+    document.querySelector('[data-ctrl-id="btn_submit_expedite"]').click();
+  `);
+  const afterExpediteApplicant = await cdp.evalJs(`
+    const nodes = [...document.querySelectorAll('[data-testid="approval-flow"] .flow-node')].map(n => ({
+      name: n.querySelector('.flow-node-name')?.textContent,
+      approved: n.classList.contains('node-approved'),
+      active: n.classList.contains('node-active'),
+    }));
+    const histNotes = [...document.querySelectorAll('[data-testid="review-history"] .history-note')].map(n => n.textContent);
+    return {
+      recordId: document.querySelector('[data-testid="record-id"]')?.textContent,
+      status: document.querySelector('[data-testid="status-badge"]')?.textContent,
+      extraBadge: document.querySelector('[data-testid="extra-badge"]')?.textContent,
+      hasApplyBtn: Boolean(document.querySelector('[data-ctrl-id="btn_apply_expedite"]')),
+      reasonDisplayed: document.querySelector('[data-anchor-id="field_expedite_reason"] .meta-value')?.textContent,
+      nodes,
+      histCount: histNotes.length,
+      preservedOriginal2: histNotes[0].includes('提交华东区补充协议用印申请') && histNotes[1].includes('业务合作真实'),
+      appended3rd: histNotes[2]?.includes('季度回款结算'),
+    };
+  `);
+  assert.equal(afterExpediteApplicant.recordId, 'SEAL-2026-0309');
+  assert.equal(afterExpediteApplicant.status, '法务审核中', 'Status must remain 法务审核中');
+  assert.equal(afterExpediteApplicant.extraBadge, '已加急', 'Extra badge must show 已加急');
+  assert.equal(afterExpediteApplicant.hasApplyBtn, false, 'Applicant must NOT be able to apply again');
+  assert.equal(afterExpediteApplicant.reasonDisplayed, reasonVal);
+  assert.equal(afterExpediteApplicant.nodes.length, 3);
+  assert.equal(afterExpediteApplicant.nodes[0].approved, true);
+  assert.equal(afterExpediteApplicant.nodes[1].active, true, 'Node 2 法务合规审核 must remain active (NOT skipped)');
+  assert.equal(afterExpediteApplicant.nodes[2].active, false);
+  assert.equal(afterExpediteApplicant.histCount, 3);
+  assert.equal(afterExpediteApplicant.preservedOriginal2, true);
+  assert.equal(afterExpediteApplicant.appended3rd, true);
+
+  if (screenshotDir) {
+    await cdp.screenshot(path.join(screenshotDir, 'seal-expedited-applicant.png'));
+  }
+
+  // 6. Switch to legal reviewer role -> CAN view 「已加急」 badge + expedite reason, CANNOT apply on behalf!
+  await cdp.evalJs(`
+    const sel = document.getElementById('roleSelect');
+    sel.value = 'legal';
+    sel.dispatchEvent(new Event('change'));
+  `);
+  const afterExpediteLegal = await cdp.evalJs(`
+    return {
+      status: document.querySelector('[data-testid="status-badge"]')?.textContent,
+      extraBadge: document.querySelector('[data-testid="extra-badge"]')?.textContent,
+      reasonDisplayed: document.querySelector('[data-anchor-id="field_expedite_reason"] .meta-value')?.textContent,
+      hasApplyBtn: Boolean(document.querySelector('[data-ctrl-id="btn_apply_expedite"]')),
+      buttons: [...document.querySelectorAll('.action-bar button.ui-btn')].map(b => b.textContent),
+    };
+  `);
+  assert.equal(afterExpediteLegal.status, '法务审核中');
+  assert.equal(afterExpediteLegal.extraBadge, '已加急');
+  assert.equal(afterExpediteLegal.reasonDisplayed, reasonVal);
+  assert.equal(afterExpediteLegal.hasApplyBtn, false, 'Legal reviewer must NOT have apply button');
+  assert.deepEqual(afterExpediteLegal.buttons, ['下载附件']);
+
+  if (screenshotDir) {
+    await cdp.screenshot(path.join(screenshotDir, 'seal-expedited-legal.png'));
+  }
+
+  console.log('✓ Browser acceptance PASSED for examples/seal-application-expedite/review.html');
+}
+
 async function main() {
   const chromePath = findChrome();
   const port = 19222 + Math.floor(Math.random() * 500);
@@ -376,10 +523,11 @@ async function main() {
 
     await runDemoAcceptance(cdp, screenshotDir);
     await runSecondExampleAcceptance(cdp, screenshotDir);
+    await runSealExampleAcceptance(cdp, screenshotDir);
 
     assert.equal(cdp.consoleErrors.length, 0, `Console errors: ${cdp.consoleErrors.join('; ')}`);
     assert.equal(cdp.pageErrors.length, 0, `Page errors: ${cdp.pageErrors.join('; ')}`);
-    console.log('✓ Zero console errors and zero uncaught page exceptions across both HTML review pages.');
+    console.log('✓ Zero console errors and zero uncaught page exceptions across all HTML review pages.');
   } finally {
     cdp?.close();
     chrome.kill();

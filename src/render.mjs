@@ -998,8 +998,10 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
       }
       if (action.append_history) {
         const role = getRole(state.roleId);
-        const nowStr = '2026-04-19 10:05';
-        const reasonText = source.meta.reason || source.meta.remark || '';
+        const nowStr = action.append_history.time || '2026-06-28 11:20';
+        const noteFieldKey = action.append_history.note_field;
+        const reasonText =
+          (noteFieldKey ? source.meta[noteFieldKey] : '') || source.meta.reason || source.meta.remark || '';
         const noteText =
           action.append_history.note ||
           ((action.append_history.note_prefix || '') + (reasonText || '已完成单据更新并重新提交。'));
@@ -1252,6 +1254,11 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
       .join('');
 
     const metaHtml = (baseline.meta_fields || [])
+      .filter((field) => {
+        if (!Array.isArray(field.visible_scenes) || field.visible_scenes.length === 0) return true;
+        if (isBefore) return false;
+        return field.visible_scenes.includes(state.sceneId);
+      })
       .map((field) => {
         const fieldAnchor = 'field_' + field.key;
         const fieldMarkers = getVisualChangeIdsForAnchor(fieldAnchor, state.view, state.sceneId);
@@ -1260,11 +1267,14 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
         const isWide = field.multiline || String(rawVal).length > 26;
         let controlHtml = '';
         if (canEdit) {
+          const ph = field.placeholder ? ' placeholder="' + esc(field.placeholder) + '"' : '';
           if (field.multiline) {
             controlHtml =
               '<textarea class="meta-textarea" data-edit-field="' +
               esc(field.key) +
-              '">' +
+              '"' +
+              ph +
+              '>' +
               esc(rawVal) +
               '</textarea>';
           } else {
@@ -1273,7 +1283,9 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
               esc(field.key) +
               '" value="' +
               esc(rawVal) +
-              '" />';
+              '"' +
+              ph +
+              ' />';
           }
         } else {
           const emp = field.key === 'request_id' || field.key === 'total_amount' ? ' emphasis' : '';
@@ -1338,7 +1350,8 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
         '</tbody></table></div>';
     }
 
-    const historyRowsHtml = (sourceData.history || [])
+    const displayHistory = isBefore ? (baseline.review_history || []) : (state.record.history || []);
+    const historyRowsHtml = displayHistory
       .map(
         (h) =>
           '<div class="history-row' +
@@ -1362,6 +1375,13 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
       '<h2 class="detail-title">' + esc(baseline.page_title) + '</h2>' +
       '<span class="detail-record-id" data-testid="record-id">' + esc(baseline.record_id) + '</span>' +
       '<span class="status-badge tone-' + esc(activeStatus.tone || 'neutral') + '" data-testid="status-badge">' + esc(activeStatus.label) + '</span>' +
+      (activeStatus.extra_badge
+        ? '<span class="status-badge tone-' +
+          esc(activeStatus.extra_badge.tone || 'warn') +
+          '" data-testid="extra-badge">' +
+          esc(activeStatus.extra_badge.label) +
+          '</span>'
+        : '') +
       '<span class="section-markers">' + renderMarkersHtml(headerMarkers) + '</span>' +
       '</div>' +
       '<div class="detail-sub">' + esc(baseline.subtitle || '') + '</div>' +
@@ -1406,7 +1426,7 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
       anchorClass('review_history', historyMarkers) +
       '" data-anchor-id="review_history">' +
       '<h3 class="section-title"><span>历史审批记录（' +
-      (sourceData.history || []).length +
+      displayHistory.length +
       ' 条）</span><span class="section-markers">' +
       renderMarkersHtml(historyMarkers) +
       '</span></h3>' +

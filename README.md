@@ -85,16 +85,15 @@ change-review-agent/
 
 | 验证项 | 执行命令 / 方式 | 实测结果 |
 | --- | --- | --- |
-| 确定性正反回归测试 | `node tests/validate-and-render.test.mjs`（Node `v24.22.3`） | **18/18 PASS**（~113ms）：新增验证了误删「导出单据」（`UNDECLARED_CONTROL_REMOVED`）、未申报横幅修改（`UNDECLARED_BANNER_CHANGED`）、未申报文案/角色/新增按钮修改（`UNDECLARED_CONTROL_MODIFIED` / `UNDECLARED_CONTROL_ADDED`），以及补齐 `secondary_targets` 标注后通过 |
-| 真实浏览器交互验收（两套成品） | `node tests/browser-acceptance.mjs`（本地无头 Chrome CDP + 截图核查） | **PASS（0 Console Error / 0 Page Exception）**：<br/>• 案例 1（`demo/review.html`）：`R-01` 同时在「修改并重新提交」按钮与顶部提示横幅显示标记，点击任一标记均回跳同一张 `R-01` PRD 卡片；点击 PRD `R-01` 跳回主按钮；Before 无新按钮；切审批人按钮隐藏；关闭变更标记后仍可编辑并重提（金额 `¥18,600 → ¥13,700`、第 1 节点激活、保留原 3 条历史）；<br/>• 案例 2（`expense-withdraw-cleanup/review.html`）：`R-02` 删除项在 Before 可定位、After 消失；`R-01` 撤回重提与 `R-03` PRD-only 均无退化 |
-| 新真输入跑 Skill（案例 3） | `examples/seal-application-expedite/`（新合成截图 `SEAL-2026-0309` + 短需求 + 简短规则，无预制 JSON/答案） | **真实停在澄清门禁（待用户确认）**：读图拆解视觉/文档/未知项，准确识别与 `SEAL-01` 的冲突并提出 2 个阻塞问题（`Q-01`/`Q-02`），`validate` 返回 `exit code 1` 阻断渲染；**未自签 `live_user`、未用测试夹具冒充**，详见 [`run-record.md`](./examples/seal-application-expedite/run-record.md) |
+| 确定性正反回归测试 | `node tests/validate-and-render.test.mjs`（Node `v24.22.3` 与 `v20.10.0` 双版本实测） | **19/19 PASS**（~129ms）：覆盖未申报删除「导出单据」/横幅/文案/角色差异拦截、补齐 `secondary_targets` 后通过，以及结构完整夹具保留 1 个未决阻塞问题时 `approve`/`render` 明确报 `UNRESOLVED_BLOCKING_QUESTION` |
+| 真实浏览器交互验收（三套成品） | `node tests/browser-acceptance.mjs`（本地无头 Chrome CDP + 截图核查） | **PASS（0 Console Error / 0 Page Exception）**：<br/>• 案例 1（`demo/review.html`）：`R-01` 同时在「修改并重新提交」与 `status_banner` 显示标记且双向回跳，`R-02` 重提重跑金额 `¥18,600 → ¥13,700`；<br/>• 案例 2（`expense-withdraw-cleanup/review.html`）：`R-02` 删除项 Before 可见 / After 消失，`R-01` 撤回重提与 `R-03` PRD-only 无退化；<br/>• 案例 3（`examples/seal-application-expedite/review.html`，`live_user` 真实人工审批）：原因留空阻断提交、成功后仍为「法务审核中」+「已加急」且不跳过节点、原申请人不可重复申请、法务视角可看标记与原因但不能代申请 |
+| 真输入全链路实跑（案例 3） | `examples/seal-application-expedite/`（DeepSeek Harness 读新截图 → 澄清 `Q-01`/`Q-02` → 展示清单 → 人工显式批准 → 渲染与 Chrome 点验） | **本地全链路 PASS（DeepSeek Harness 环境）**：详见 [`run-record.md`](./examples/seal-application-expedite/run-record.md)；原生 Codex CLI 运行时仍标 **未验证** |
 | M3 评测与口径修正 | [`eval/results.md`](./eval/results.md)（12 用例，保留原始 `v1`/`v2` 落盘与 `5/5/4 → 3/3/3` 追问收敛） | 拆分「业务一致与可运行（`B`）」与「项目 JSON/模板契约兼容（`K`）」：Direct 不因未用专用契约被判业务失败（其缺少可运行 HTML 产物的样本标 **未验证**）；同时用新结构化差异校验器复检历史 Workflow 样本，如实暴露原 `E05`/`E06`/`U02` 存在 `status_banner` 漏标 |
 
 ---
 
 ## 5. 明确未验证项与待确认事项
 
-1. **原生 Codex CLI 全链路端到端：未验证** — 本机 `Get-Command codex` 为空（仅安装了 ChatGPT Desktop 应用，无独立 Codex CLI 运行时）；案例 3 的读图、证据拆解与阻塞提问是在 DeepSeek Harness 环境中按仓库 `SKILL.md` 实跑完成。
-2. **案例 3（`seal-application-expedite`）人工确认与浏览器点验：待用户确认** — 已停在 `Q-01`/`Q-02` 澄清门禁，等待用户回复决策并显式确认变更清单后再生成 `live_user` 审批与 HTML。
-3. **GitHub Pages 在线访问与点击验证：未部署（待授权）** — 已准备好 `.github/workflows/pages.yml` 与 `index.html`，尚未推送到远端或开启 GitHub Pages 设置；授权发布后需补做一次线上 URL 打开与交互验证。
-4. **Direct 与 M3 单样本浏览器点验：未验证** — `eval/runs/v1/` 与 `v2/` 中的原始评估样本未逐案做浏览器点击验证（仅两套正式示例成品页完成了真实 Chrome CDP 验收），已在 [`eval/results.md`](./eval/results.md) 中逐项标明，未补造数据。
+1. **原生 Codex CLI 全链路端到端：未验证** — 本机 `Get-Command codex` 为空（仅安装了 ChatGPT Desktop 应用，无独立 Codex CLI 运行时）；案例 3 的读图、澄清、人工确认审批与浏览器验收是在 **DeepSeek Harness** 环境中按仓库 `SKILL.md` 完成的。
+2. **GitHub Pages 在线访问与点击验证：未部署（待授权）** — 已准备好 `.github/workflows/pages.yml` 与 `index.html`，尚未推送到远端或开启 GitHub Pages 设置；授权发布后需补做一次线上 URL 打开与交互验证。
+3. **Direct 与 M3 单样本浏览器点验：未验证** — `eval/runs/v1/` 与 `v2/` 中的原始评估样本未逐案做浏览器点击验证（仅三套正式示例成品页完成了真实 Chrome CDP 验收），已在 [`eval/results.md`](./eval/results.md) 中逐项标明，未补造数据。
