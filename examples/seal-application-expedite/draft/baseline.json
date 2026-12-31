@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "case_id": "seal-application-expedite",
+  "page_family": "b2b-detail-page",
+  "page_title": "用印申请详情",
+  "record_id": "SEAL-2026-0309",
+  "subtitle": "华东销售部 · 合同专用章（2 份） | 提交时间：2026-06-28 09:15",
+  "roles": [
+    {
+      "id": "applicant",
+      "label": "用印申请人（郑言）",
+      "description": "单据提交人"
+    },
+    {
+      "id": "legal",
+      "label": "法务审核人（陆遥）",
+      "description": "节点 2 法务合规审核角色"
+    }
+  ],
+  "initial_status": {
+    "code": "legal_review",
+    "label": "法务审核中",
+    "tone": "info"
+  },
+  "banner": {
+    "anchor_id": "status_banner",
+    "tone": "info",
+    "title": "法务合规审核排队中（按提交时间顺序处理）",
+    "text": "按规则 SEAL-01，进入法务合规审核后默认按提交顺序排队，不支持跳过法务审核或插队。"
+  },
+  "approval_flow": {
+    "anchor_id": "approval_flow",
+    "nodes": [
+      { "id": "node_1", "name": "部门负责人审批", "owner": "宋宁", "status": "approved", "time": "2026-06-28 10:02" },
+      { "id": "node_2", "name": "法务合规审核", "owner": "陆遥", "status": "active", "time": "排队第 9 位" },
+      { "id": "node_3", "name": "印章管理员盖章", "owner": "行政印章组", "status": "pending", "time": "" }
+    ]
+  },
+  "meta_fields": [
+    { "key": "request_id", "label": "申请单号", "value": "SEAL-2026-0309", "readonly": true },
+    { "key": "applicant", "label": "用印申请人", "value": "郑言（华东销售部）", "readonly": true },
+    { "key": "total_amount", "label": "合同金额", "value": "¥320,000.00", "readonly": true },
+    { "key": "seal_type", "label": "印章类型", "value": "合同专用章（2 份）", "readonly": true },
+    { "key": "doc_name", "label": "用印文件", "value": "2026 年华东区云主机框架采购补充协议.pdf", "readonly": true },
+    { "key": "reason", "label": "用印说明", "value": "客户要求 6 月 30 日前完成双签归档，用于季度末回款结算。", "readonly": false, "multiline": true }
+  ],
+  "items": [
+    { "id": "doc_1", "name": "2026 年华东区云主机框架采购补充协议.pdf", "spec": "合同专用章（骑缝章+落款章）", "qty": 2, "unit_price": 160000 }
+  ],
+  "review_history": [
+    { "id": "sh_1", "time": "2026-06-28 09:15", "actor": "郑言", "node": "发起用印", "action": "提交", "note": "提交华东区补充协议用印申请，期望 6 月 30 日前完成。" },
+    { "id": "sh_2", "time": "2026-06-28 10:02", "actor": "宋宁", "node": "部门负责人审批", "action": "通过", "note": "业务合作真实，请法务同事协助审核条款。" }
+  ],
+  "controls": [
+    {
+      "id": "btn_download",
+      "anchor_id": "btn_download",
+      "label": "下载附件",
+      "style": "secondary",
+      "visible_roles": ["applicant", "legal"],
+      "simulated_notice": "模拟行为：下载用印合同 PDF 附件（本次变更未修改此控件）。"
+    },
+    {
+      "id": "btn_withdraw",
+      "anchor_id": "btn_withdraw",
+      "label": "撤回申请",
+      "style": "secondary",
+      "visible_roles": ["applicant"],
+      "simulated_notice": "模拟行为：盖章前撤回用印申请（本次变更未修改此控件）。"
+    }
+  ],
+  "unknown_fields": [
+    "截图可见排队第 9 位，但后台真实排队引擎排序算法、加急审批额度及通知渠道未在输入中给出。",
+    "截图无法证明「撤回申请」按钮在法务审核人视角下的后端鉴权实现（仅依据 rules.md 第 3 节做前端规则模拟）。",
+    "用印文件清单在截图中展示的是「份数 2 / 关联金额 ¥320,000.00」（总金额而非单价），baseline.items 中暂按 2 × ¥160,000 示意折算，待确认后按实际展示口径调整。"
+  ]
+}

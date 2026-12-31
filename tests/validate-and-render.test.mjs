@@ -227,3 +227,71 @@ test('positive: second distinct request (expense-withdraw-cleanup with add/remov
   assert.ok(html.includes('加急催办'));
   assert.ok(html.includes('撤回修改'));
 });
+
+test('negative (diff check): silently removing untouched baseline control "导出单据" from After scene fails with UNDECLARED_CONTROL_REMOVED', () => {
+  const bundle = loadReferenceFixture();
+  bundle.prototype = deepClone(bundle.prototype);
+  bundle.prototype.scenes[0].controls = bundle.prototype.scenes[0].controls.filter((c) => c.id !== 'btn_export');
+  const res = validateBundle({ ...bundle, requireApproval: false });
+  assert.equal(res.ok, false);
+  const err = res.errors.find((e) => e.code === 'UNDECLARED_CONTROL_REMOVED');
+  assert.ok(err, JSON.stringify(res.errors));
+  assert.equal(err.scene_id, 'rejected_after');
+  assert.equal(err.control_id, 'btn_export');
+  assert.equal(err.diff_type, 'control_removed');
+});
+
+test('negative (diff check): undeclared banner text/tone change in comparable After scene fails with UNDECLARED_BANNER_CHANGED, and passes once annotated via secondary_targets', () => {
+  const bundle = loadReferenceFixture();
+  bundle.changes = deepClone(bundle.changes);
+  // Remove secondary_targets covering status_banner -> must fail
+  delete bundle.changes.changes[0].secondary_targets;
+  const failRes = validateBundle({ ...bundle, requireApproval: false });
+  assert.equal(failRes.ok, false);
+  const err = failRes.errors.find((e) => e.code === 'UNDECLARED_BANNER_CHANGED');
+  assert.ok(err, JSON.stringify(failRes.errors));
+  assert.equal(err.scene_id, 'rejected_after');
+  assert.equal(err.anchor_id, 'status_banner');
+  assert.ok(err.diff_type.includes('banner_tone_changed'));
+  assert.ok(err.diff_type.includes('banner_title_changed'));
+  assert.ok(err.diff_type.includes('banner_text_changed'));
+
+  // Re-add secondary_targets covering status_banner -> must pass
+  bundle.changes.changes[0].secondary_targets = [
+    { view: 'after', scene_id: 'rejected_after', anchor_id: 'status_banner' },
+  ];
+  const passRes = validateBundle({ ...bundle, requireApproval: false });
+  assert.equal(passRes.ok, true, JSON.stringify(passRes.errors));
+});
+
+test('negative (diff check): undeclared control label, role visibility, or added control fails with exact scene, control, and diff_type', () => {
+  const bundle = loadReferenceFixture();
+  bundle.prototype = deepClone(bundle.prototype);
+  // Mutate btn_export label and visible_roles
+  const exportCtrl = bundle.prototype.scenes[0].controls.find((c) => c.id === 'btn_export');
+  exportCtrl.label = '下载单据';
+  exportCtrl.visible_roles = ['submitter'];
+  // Add an undeclared control
+  bundle.prototype.scenes[0].controls.push({
+    id: 'btn_secret',
+    anchor_id: 'btn_secret',
+    label: '隐藏按钮',
+    style: 'secondary',
+    visible_roles: ['submitter'],
+    action: { type: 'simulated_notice', message: 'test' },
+  });
+  const res = validateBundle({ ...bundle, requireApproval: false });
+  assert.equal(res.ok, false);
+  const modErr = res.errors.find((e) => e.code === 'UNDECLARED_CONTROL_MODIFIED');
+  assert.ok(modErr, JSON.stringify(res.errors));
+  assert.equal(modErr.scene_id, 'rejected_after');
+  assert.equal(modErr.control_id, 'btn_export');
+  assert.ok(modErr.diff_type.includes('control_label_changed'));
+  assert.ok(modErr.diff_type.includes('control_roles_changed'));
+
+  const addErr = res.errors.find((e) => e.code === 'UNDECLARED_CONTROL_ADDED');
+  assert.ok(addErr, JSON.stringify(res.errors));
+  assert.equal(addErr.scene_id, 'rejected_after');
+  assert.equal(addErr.control_id, 'btn_secret');
+  assert.equal(addErr.diff_type, 'control_added');
+});

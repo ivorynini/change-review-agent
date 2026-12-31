@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
   "case_id": "expense-withdraw-cleanup",
-  "approval_id": "APR-EXPENSE-001",
+  "approval_id": "APR-EXPENSE-002",
   "approval_mode": "test_fixture",
   "is_live_user_approval": false,
   "notice": "测试夹具预置审批，仅用于自动化验证与静态演示，不代表真实需求方实时确认。",
   "approved_by": "test-fixture-reviewer",
-  "approved_at": "2026-12-31T08:40:20.035Z",
+  "approved_at": "2026-12-31T09:26:28.023Z",
   "approved_change_ids": [
     "R-01",
     "R-02",
@@ -14,8 +14,8 @@
   ],
   "digests": {
     "baseline_sha256": "86c3ceb1f01be7382a262b5d3546c06db1c06d69e02c6b5c9ef0c88954df2d0e",
-    "changes_sha256": "0d90bf77226b40e4900e60c1bdea1eb13e1e54936231737b4e30c9d4d9bbee86",
-    "prototype_sha256": "44f7bc4dd3d36ae72747889b5f756a2b1a73ea5606d6fb0afb8aa49f19b72515",
+    "changes_sha256": "9c25fc175b80ff64cb89d1afaab47ea27f89be906a7a6fd798bbe31ce1213ebd",
+    "prototype_sha256": "7449f4371df16800590d031c14a9db4fb03665407142b5a504ed861bb1632df3",
     "inputs_sha256": "b07ff74ae4f466a9f7025589440eb7fdc1a0c27e0585adaab70fda7a604cc1ed"
   }
 }

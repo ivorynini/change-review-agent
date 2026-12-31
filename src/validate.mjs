@@ -481,6 +481,248 @@ export function validateBundle({
         }
       }
     }
+
+    // Validate optional secondary_targets (for a single R-xx affecting multiple visual locations)
+    if (item.secondary_targets !== undefined) {
+      if (!Array.isArray(item.secondary_targets)) {
+        errors.push({
+          code: 'INVALID_SECONDARY_TARGETS',
+          message: `Change "${item.id}" secondary_targets must be an array.`,
+        });
+      } else {
+        item.secondary_targets.forEach((st, idx) => {
+          const loc = `${item.id}.secondary_targets[${idx}]`;
+          if (!st || typeof st !== 'object' || !isNonEmptyString(st.anchor_id)) {
+            errors.push({
+              code: 'INVALID_SECONDARY_TARGET',
+              message: `${loc} must be an object with non-empty anchor_id.`,
+            });
+            return;
+          }
+          if (!['before', 'after', 'both'].includes(st.view)) {
+            errors.push({
+              code: 'INVALID_TARGET_VIEW',
+              message: `${loc} has invalid view "${st.view}".`,
+            });
+            return;
+          }
+          if (st.role_id && !roleIds.has(st.role_id)) {
+            errors.push({
+              code: 'DANGLING_TARGET_ROLE',
+              message: `${loc} targets unknown role "${st.role_id}".`,
+            });
+          }
+          if (st.view === 'before' || st.view === 'both') {
+            if (!baselineAnchors.has(st.anchor_id)) {
+              errors.push({
+                code: 'DANGLING_BEFORE_ANCHOR',
+                message: `${loc} targets Before anchor "${st.anchor_id}" which does not exist in baseline.`,
+              });
+            }
+          }
+          if (st.view === 'after' || st.view === 'both') {
+            if (!sceneMap.has(st.scene_id)) {
+              errors.push({
+                code: 'DANGLING_TARGET_SCENE',
+                message: `${loc} targets unknown scene "${st.scene_id}".`,
+              });
+            } else {
+              const sAnchors = sceneAnchorsMap.get(st.scene_id);
+              if (!sAnchors.has(st.anchor_id)) {
+                errors.push({
+                  code: 'DANGLING_AFTER_ANCHOR',
+                  message: `${loc} targets anchor "${st.anchor_id}" not found in scene "${st.scene_id}".`,
+                });
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  // 7b. Structured Baseline-vs-After diff check on comparable business-state scenes
+  // Prevents undeclared deletions, additions, control label/role/style edits, or banner edits from silently passing.
+  const normalizeRoles = (rolesArr) => {
+    const arr = Array.isArray(rolesArr) && rolesArr.length > 0 ? rolesArr : [...roleIds];
+    return [...new Set(arr)].sort();
+  };
+  const sameStringArray = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+  // Build lookup of all declared visual targets from changes.json
+  const afterAnchorCoverage = new Map(); // key: `${scene_id}::${anchor_id}` -> Set<change_id>
+  const removeAnchorCoverage = new Map(); // key: `${anchor_id}` -> Set<change_id>
+
+  const addAfterCover = (sceneId, anchorId, changeId) => {
+    if (!sceneId || !anchorId) return;
+    const k = `${sceneId}::${anchorId}`;
+    if (!afterAnchorCoverage.has(k)) afterAnchorCoverage.set(k, new Set());
+    afterAnchorCoverage.get(k).add(changeId);
+  };
+
+  for (const item of changeMap.values()) {
+    const allTargets = [];
+    if (item.target?.mode === 'visual') allTargets.push(item.target);
+    if (Array.isArray(item.secondary_targets)) allTargets.push(...item.secondary_targets);
+
+    for (const t of allTargets) {
+      if (!t || !isNonEmptyString(t.anchor_id)) continue;
+      if (item.kind === 'remove' && t.view === 'before') {
+        if (!removeAnchorCoverage.has(t.anchor_id)) removeAnchorCoverage.set(t.anchor_id, new Set());
+        removeAnchorCoverage.get(t.anchor_id).add(item.id);
+      }
+      if (t.view === 'after' || t.view === 'both') {
+        addAfterCover(t.scene_id, t.anchor_id, item.id);
+      }
+    }
+  }
+
+  const isComparableScene = (scene) => {
+    if (!scene) return false;
+    if (scene.id === prototype.initial_scene_id) return true;
+    const baseCode = baseline.initial_status?.code;
+    return Boolean(baseCode && scene.status?.code === baseCode && !scene.editable);
+  };
+
+  const baselineControls = Array.isArray(baseline.controls) ? baseline.controls : [];
+  const baseCtrlByKey = new Map();
+  for (const bc of baselineControls) {
+    const key = bc.anchor_id || bc.id;
+    if (key) baseCtrlByKey.set(key, bc);
+  }
+
+  for (const scene of scenes) {
+    if (!isComparableScene(scene)) continue;
+
+    const sceneControls = Array.isArray(scene.controls) ? scene.controls : [];
+    const sceneCtrlByKey = new Map();
+    for (const sc of sceneControls) {
+      const key = sc.anchor_id || sc.id;
+      if (key) sceneCtrlByKey.set(key, sc);
+    }
+
+    // Check baseline controls removed or modified in comparable After scene
+    for (const [key, bc] of baseCtrlByKey.entries()) {
+      const sc = sceneCtrlByKey.get(key);
+      if (!sc) {
+        const coveredByRemove = removeAnchorCoverage.has(key);
+        const coveredOnScene = afterAnchorCoverage.has(`${scene.id}::${key}`);
+        if (!coveredByRemove && !coveredOnScene) {
+          errors.push({
+            code: 'UNDECLARED_CONTROL_REMOVED',
+            scene_id: scene.id,
+            control_id: bc.id,
+            anchor_id: key,
+            diff_type: 'control_removed',
+            message: `Undeclared diff in scene "${scene.id}": baseline control "${bc.id}" (${bc.label}, anchor "${key}") was removed [diff_type=control_removed] without a matching remove change in changes.json.`,
+          });
+        }
+        continue;
+      }
+
+      const ctrlDiffs = [];
+      if (sc.label !== bc.label) ctrlDiffs.push(`control_label_changed("${bc.label}" -> "${sc.label}")`);
+      const baseRoles = normalizeRoles(bc.visible_roles);
+      const afterRoles = normalizeRoles(sc.visible_roles);
+      if (!sameStringArray(baseRoles, afterRoles)) {
+        ctrlDiffs.push(`control_roles_changed([${baseRoles.join(',')}] -> [${afterRoles.join(',')}])`);
+      }
+      if ((sc.style || 'secondary') !== (bc.style || 'secondary')) {
+        ctrlDiffs.push(`control_style_changed("${bc.style || 'secondary'}" -> "${sc.style || 'secondary'}")`);
+      }
+
+      if (ctrlDiffs.length > 0 && !afterAnchorCoverage.has(`${scene.id}::${key}`)) {
+        errors.push({
+          code: 'UNDECLARED_CONTROL_MODIFIED',
+          scene_id: scene.id,
+          control_id: sc.id,
+          anchor_id: key,
+          diff_type: ctrlDiffs.join(', '),
+          message: `Undeclared diff in scene "${scene.id}": control "${sc.id}" (${sc.label}, anchor "${key}") changed [${ctrlDiffs.join(', ')}] without coverage in changes.json.`,
+        });
+      }
+    }
+
+    // Check newly added controls in comparable After scene
+    for (const [key, sc] of sceneCtrlByKey.entries()) {
+      if (baseCtrlByKey.has(key)) continue;
+      if (!afterAnchorCoverage.has(`${scene.id}::${key}`)) {
+        errors.push({
+          code: 'UNDECLARED_CONTROL_ADDED',
+          scene_id: scene.id,
+          control_id: sc.id,
+          anchor_id: key,
+          diff_type: 'control_added',
+          message: `Undeclared diff in scene "${scene.id}": control "${sc.id}" (${sc.label}, anchor "${key}") was added [diff_type=control_added] without coverage in changes.json.`,
+        });
+      }
+    }
+
+    // Check status banner diffs in comparable After scene
+    const bBanner = baseline.banner || null;
+    const sBanner = scene.banner || null;
+    const bannerAnchor = sBanner?.anchor_id || bBanner?.anchor_id || 'status_banner';
+    const bannerDiffs = [];
+    if (!bBanner && sBanner) {
+      bannerDiffs.push('banner_added');
+    } else if (bBanner && !sBanner) {
+      bannerDiffs.push('banner_removed');
+    } else if (bBanner && sBanner) {
+      if ((bBanner.tone || '') !== (sBanner.tone || '')) {
+        bannerDiffs.push(`banner_tone_changed("${bBanner.tone || ''}" -> "${sBanner.tone || ''}")`);
+      }
+      if ((bBanner.title || '') !== (sBanner.title || '')) {
+        bannerDiffs.push('banner_title_changed');
+      }
+      if ((bBanner.text || '') !== (sBanner.text || '')) {
+        bannerDiffs.push('banner_text_changed');
+      }
+    }
+    if (bannerDiffs.length > 0 && !afterAnchorCoverage.has(`${scene.id}::${bannerAnchor}`)) {
+      errors.push({
+        code: 'UNDECLARED_BANNER_CHANGED',
+        scene_id: scene.id,
+        control_id: bannerAnchor,
+        anchor_id: bannerAnchor,
+        diff_type: bannerDiffs.join(', '),
+        message: `Undeclared diff in scene "${scene.id}": banner "${bannerAnchor}" changed [${bannerDiffs.join(', ')}] without coverage in changes.json.`,
+      });
+    }
+
+    // Check status badge diff in comparable After scene
+    const statusDiffs = [];
+    if (baseline.initial_status && scene.status) {
+      if ((baseline.initial_status.label || '') !== (scene.status.label || '')) {
+        statusDiffs.push(`status_label_changed("${baseline.initial_status.label}" -> "${scene.status.label}")`);
+      }
+      if ((baseline.initial_status.tone || '') !== (scene.status.tone || '')) {
+        statusDiffs.push(`status_tone_changed("${baseline.initial_status.tone}" -> "${scene.status.tone}")`);
+      }
+    }
+    if (statusDiffs.length > 0 && !afterAnchorCoverage.has(`${scene.id}::header_status`)) {
+      errors.push({
+        code: 'UNDECLARED_STATUS_CHANGED',
+        scene_id: scene.id,
+        control_id: 'header_status',
+        anchor_id: 'header_status',
+        diff_type: statusDiffs.join(', '),
+        message: `Undeclared diff in scene "${scene.id}": status badge "header_status" changed [${statusDiffs.join(', ')}] without coverage in changes.json.`,
+      });
+    }
+
+    // Check approval flow diff in comparable After scene
+    const baseNodes = JSON.stringify((baseline.approval_flow?.nodes ?? []).map((n) => [n.id, n.name, n.owner, n.status]));
+    const sceneNodes = JSON.stringify((scene.approval_flow?.nodes ?? []).map((n) => [n.id, n.name, n.owner, n.status]));
+    if (baseNodes !== sceneNodes && !afterAnchorCoverage.has(`${scene.id}::approval_flow`)) {
+      errors.push({
+        code: 'UNDECLARED_APPROVAL_FLOW_CHANGED',
+        scene_id: scene.id,
+        control_id: 'approval_flow',
+        anchor_id: 'approval_flow',
+        diff_type: 'approval_flow_changed',
+        message: `Undeclared diff in scene "${scene.id}": approval_flow nodes changed [diff_type=approval_flow_changed] without coverage in changes.json.`,
+      });
+    }
   }
 
   // 8. Compute digests & validate explicit approval gate

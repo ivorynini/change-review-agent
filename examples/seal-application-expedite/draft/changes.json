@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "case_id": "seal-application-expedite",
+  "title": "用印申请在法务审核中支持「申请加急用印」（待澄清草案）",
+  "created_at": "2026-12-31T17:30:00+08:00",
+  "input_refs": {
+    "screenshot": "inputs/screenshot.png",
+    "rules": "inputs/rules.md",
+    "request": "inputs/request.md"
+  },
+  "evidence": {
+    "visual": [
+      {
+        "filename": "screenshot.png",
+        "region": "顶部标题栏与右上操作区",
+        "detail": "展示单号 SEAL-2026-0309、蓝色「法务审核中」徽标，右上角仅见「下载附件」「撤回申请」两个按钮，无加急入口。"
+      },
+      {
+        "filename": "screenshot.png",
+        "region": "顶部提示横幅与审批进度区",
+        "detail": "蓝色横幅提示「按规则 SEAL-01，进入法务合规审核后默认按提交顺序排队，不支持跳过法务审核或插队」；审批进度显示节点 1 部门负责人已通过、节点 2 法务合规审核（排队第 9 位）审批中、节点 3 印章管理员未开始。"
+      },
+      {
+        "filename": "screenshot.png",
+        "region": "基础信息、用印文件清单与历史审批记录区",
+        "detail": "展示申请人郑言、合同金额 ¥320,000.00、合同专用章 2 份及 2 条历史审批记录。"
+      }
+    ],
+    "documented": [
+      {
+        "filename": "rules.md",
+        "region": "第 1–2 节 SEAL-01 / SEAL-02",
+        "detail": "用印申请三级串行审批；SEAL-01 规定进入法务合规审核后按提交时间排队，不支持跳过法务或插队；SEAL-02 规定历史审批记录不可覆盖或删除（本次需求未挑战 SEAL-02，默认保留）。"
+      },
+      {
+        "filename": "request.md",
+        "region": "需求描述",
+        "detail": "希望在详情页增加「申请加急用印」按钮，让紧急合同优先安排盖章，但未说明是否保留法务审核、谁可触发及是否需填写加急说明。"
+      }
+    ],
+    "assumptions": [
+      {
+        "detail": "未受影响的既有控件「下载附件」「撤回申请」及规则 SEAL-02（保留历史记录）按既有文档默认保留，不重复追问。",
+        "illustrative": false
+      },
+      {
+        "detail": "加急按钮样式颜色与提示横幅配色待确认后按示意设计（illustrative）呈现。",
+        "illustrative": true
+      }
+    ]
+  },
+  "conflicts": [
+    {
+      "id": "C-01",
+      "rule_ref": "rules.md · SEAL-01",
+      "description": "「申请加急用印」要求优先安排盖章，与既有规则 SEAL-01（法务审核按提交顺序排队、不支持跳过法务审核或插队）直接冲突。",
+      "resolution_status": "pending"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-01",
+      "question": "【与 SEAL-01 冲突的核心流转规则】点击「申请加急用印」后，是作为 SEAL-01 的受限例外「仅在法务审核队列内标记为加急优先处理（仍须经过节点 2 法务合规审核，再流转至节点 3 盖章）」，还是允许「跳过法务审核直接流转至节点 3 印章管理员盖章」？",
+      "blocking": true,
+      "status": "pending",
+      "affected_change_ids": ["R-01"],
+      "answer": "",
+      "answered_by": ""
+    },
+    {
+      "id": "Q-02",
+      "question": "【角色边界与触发条件】哪些角色在「法务审核中」可见并点击「申请加急用印」（仅用印申请人郑言，还是法务审核人陆遥也可操作）？申请加急时是否必须填写「加急原因」，且同一单据加急后是否禁用重复申请？",
+      "blocking": true,
+      "status": "pending",
+      "affected_change_ids": ["R-01"],
+      "answer": "",
+      "answered_by": ""
+    }
+  ],
+  "unsupported_requests": [],
+  "changes": [
+    {
+      "id": "R-01",
+      "kind": "add",
+      "status": "pending",
+      "title": "法务审核中新增「申请加急用印」入口与加急流转（待 Q-01 / Q-02 澄清确认）",
+      "summary": "在用印申请详情页「法务审核中」状态新增「申请加急用印」入口，并同步更新顶部排队提示横幅；具体是否跳过法务节点、可见角色及必填加急说明均处于待确认状态。",
+      "evidence_refs": [
+        { "filename": "screenshot.png", "region": "顶部操作区与提示横幅", "type": "visual" },
+        { "filename": "rules.md", "region": "第 2 节 SEAL-01", "type": "documented" },
+        { "filename": "request.md", "region": "需求描述", "type": "documented" }
+      ],
+      "before_rule": "SEAL-01：进入法务合规审核后默认按提交顺序排队，不支持跳过法务审核或插队，顶部仅展示「下载附件」「撤回申请」。",
+      "after_rule": "待 Q-01 / Q-02 澄清确认：拟新增「申请加急用印」按钮并更新顶部提示横幅与审批进度标记（未获确认前禁止静默补全规则与生成正式评审页）。",
+      "trigger": "待 Q-02 确认触发角色与前置填写条件。",
+      "action": "待 Q-01 / Q-02 确认执行动作（队列提权 vs 节点跳过，以及是否填写加急原因）。",
+      "result": "待 Q-01 确认单据状态、法务排队展示与历史记录追加口径（遵循 SEAL-02 保留原 2 条历史记录）。",
+      "exception": "待 Q-01 / Q-02 确认例外边界；不改写非紧急场景的 SEAL-01 与 SEAL-02。",
+      "scenarios": [
+        "待用户回复 Q-01 / Q-02 后补全 Before/After 交互场景并重新展示草案请求显式审批。"
+      ],
+      "acceptance_criteria": [
+        "Q-01 与 Q-02 获需求方明确答复并经一次显式人工确认后，方可执行 formal HTML 渲染。"
+      ],
+      "target": {
+        "mode": "prd_only",
+        "reason": "当前处于澄清阻塞态，尚未根据已确认规则构建 prototype.json 视觉场景。"
+      }
+    }
+  ]
+}

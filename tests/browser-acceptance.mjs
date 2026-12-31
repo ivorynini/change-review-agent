@@ -161,10 +161,28 @@ async function runDemoAcceptance(cdp, screenshotDir) {
     sel.dispatchEvent(new Event('change'));
   `);
 
-  // 4. Bidirectional jump: Prototype marker -> PRD card
-  await cdp.evalJs(`document.querySelector('[data-marker-change-id="R-01"]').click();`);
+  // 4. Bidirectional jump: Prototype markers (primary button AND secondary banner) -> SAME R-01 PRD card,
+  //    while clicking R-01 in PRD jumps to the primary target btn_edit_resubmit!
+  const r01MarkerCount = await cdp.evalJs(`return document.querySelectorAll('[data-marker-change-id="R-01"]').length;`);
+  assert.equal(r01MarkerCount, 2, 'R-01 must render markers on both btn_edit_resubmit and status_banner');
+
+  await cdp.evalJs(`document.querySelector('[data-anchor-id="status_banner"] [data-marker-change-id="R-01"]').click();`);
+  const afterBannerMarker = await cdp.evalJs(`
+    return {
+      activeCard: document.querySelector('.change-card.active')?.getAttribute('data-prd-card-id'),
+      focusedAnchor: document.querySelector('.anchor-focused')?.getAttribute('data-anchor-id'),
+    };
+  `);
+  assert.equal(afterBannerMarker.activeCard, 'R-01', 'Clicking secondary banner R-01 marker must open R-01 PRD card');
+  assert.equal(afterBannerMarker.focusedAnchor, 'status_banner');
+
+  await cdp.evalJs(`document.querySelector('[data-jump-change="R-01"]').click();`);
+  const afterPrdJumpR01 = await cdp.evalJs(`return document.querySelector('.anchor-focused')?.getAttribute('data-anchor-id');`);
+  assert.equal(afterPrdJumpR01, 'btn_edit_resubmit', 'Clicking R-01 in PRD must jump to primary target btn_edit_resubmit');
+
+  await cdp.evalJs(`document.querySelector('[data-anchor-id="btn_edit_resubmit"] [data-marker-change-id="R-01"]').click();`);
   const activeCardAfterMarker = await cdp.evalJs(`return document.querySelector('.change-card.active')?.getAttribute('data-prd-card-id');`);
-  assert.equal(activeCardAfterMarker, 'R-01', 'Clicking on-page R-01 marker must activate R-01 PRD card');
+  assert.equal(activeCardAfterMarker, 'R-01', 'Clicking on-page R-01 button marker must activate R-01 PRD card');
 
   // 5. Bidirectional jump: PRD card R-02 -> Prototype scene & focused anchor
   await cdp.evalJs(`document.querySelector('[data-jump-change="R-02"]').click();`);

@@ -888,25 +888,33 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
 
   function getVisualChangeIdsForAnchor(anchorId, view, sceneId) {
     const found = [];
-    for (const ch of changes.changes) {
-      if (!ch.target || ch.target.mode !== 'visual') continue;
-      if (ch.target.anchor_id !== anchorId) continue;
+    const seen = new Set();
+    const matchesTarget = (t) => {
+      if (!t || t.anchor_id !== anchorId) return false;
       if (view === 'before') {
-        if (ch.target.view === 'before' || ch.target.view === 'both') {
+        return t.view === 'before' || t.view === 'both';
+      }
+      if ((t.view === 'after' || t.view === 'both') && t.scene_id === sceneId) {
+        return !t.role_id || t.role_id === state.roleId;
+      }
+      return false;
+    };
+
+    for (const ch of changes.changes) {
+      const targets = [];
+      if (ch.target && ch.target.mode === 'visual') targets.push(ch.target);
+      if (Array.isArray(ch.secondary_targets)) targets.push(...ch.secondary_targets);
+      for (const t of targets) {
+        if (matchesTarget(t) && !seen.has(ch.id)) {
+          seen.add(ch.id);
           found.push(ch);
-        }
-      } else {
-        if ((ch.target.view === 'after' || ch.target.view === 'both') && ch.target.scene_id === sceneId) {
-          if (!ch.target.role_id || ch.target.role_id === state.roleId) {
-            found.push(ch);
-          }
         }
       }
     }
     return found;
   }
 
-  function renderMarkersHtml(chList) {
+  function renderMarkersHtml(chList, anchorId) {
     if (!chList || chList.length === 0) return '';
     return chList
       .map(
@@ -915,7 +923,9 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
           esc(ch.kind) +
           '" data-marker-change-id="' +
           esc(ch.id) +
-          '" title="查看 ' +
+          '"' +
+          (anchorId ? ' data-marker-anchor-id="' + esc(anchorId) + '"' : '') +
+          ' title="查看 ' +
           esc(ch.id) +
           '：' +
           esc(ch.title) +
@@ -1115,11 +1125,12 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
     }
   }
 
-  function jumpToPrdFromMarker(changeId) {
+  function jumpToPrdFromMarker(changeId, clickedAnchorId) {
     state.activeChangeId = changeId;
     state.activeTab = 'changes';
     const ch = getChange(changeId);
-    state.focusedAnchorId = ch && ch.target && ch.target.mode === 'visual' ? ch.target.anchor_id : null;
+    state.focusedAnchorId =
+      clickedAnchorId || (ch && ch.target && ch.target.mode === 'visual' ? ch.target.anchor_id : null);
     renderAll();
     const cardEl = document.querySelector('[data-prd-card-id="' + CSS.escape(changeId) + '"]');
     if (cardEl) {
@@ -1420,7 +1431,9 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
     canvas.querySelectorAll('button[data-marker-change-id]').forEach((pill) => {
       pill.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        jumpToPrdFromMarker(pill.getAttribute('data-marker-change-id'));
+        const anchorHost = pill.closest('[data-anchor-id]');
+        const clickedAnchor = pill.getAttribute('data-marker-anchor-id') || anchorHost?.getAttribute('data-anchor-id') || null;
+        jumpToPrdFromMarker(pill.getAttribute('data-marker-change-id'), clickedAnchor);
       });
     });
 
@@ -1479,10 +1492,16 @@ export function renderReviewHtml({ baseline, changes, prototype, approval, input
         .map((ch) => {
           const isActive = state.activeChangeId === ch.id;
           const isPrdOnly = ch.target?.mode === 'prd_only';
+          const secList = Array.isArray(ch.secondary_targets) ? ch.secondary_targets : [];
+          const secSuffix =
+            secList.length > 0 ? ' + ' + secList.map((s) => esc(s.anchor_id)).join(' / ') : '';
           const targetBadge = isPrdOnly
             ? '<span class="target-tag prd-only">纯行为规则 · PRD-only</span>'
             : '<span class="target-tag">' +
-              (ch.target.view === 'before' ? '定位于 Before（变更后移除）' : '定位于 After · ' + esc(ch.target.anchor_id)) +
+              (ch.target.view === 'before'
+                ? '定位于 Before（变更后移除）'
+                : '主定位 After · ' + esc(ch.target.anchor_id)) +
+              secSuffix +
               '</span>';
 
           const evHtml = (ch.evidence_refs || [])

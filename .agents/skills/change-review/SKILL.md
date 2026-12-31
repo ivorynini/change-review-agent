@@ -29,7 +29,7 @@ Compare the change request against documented rules and visible baseline control
 
 1. Record every conflict with existing rules in `conflicts` (do **not** silently rewrite unrelated existing rules; model narrow carve-outs as restricted exceptions).
 2. Assign stable numbered IDs (`R-01`, `R-02`, ...) with `kind` (`add` | `modify` | `remove`), `before_rule`, `after_rule`, `trigger`, `action`, `result`, `exception`, `evidence_refs`, `acceptance_criteria`, and `target`:
-   - `visual` target: specify `view` (`before` | `after` | `both`), `scene_id`, `anchor_id`, and optional `role_id`. For `kind: "remove"`, `target.view` **must** be `"before"` and the anchor must be absent from After.
+   - `visual` target: specify primary `view` (`before` | `after` | `both`), `scene_id`, `anchor_id`, and optional `role_id`. For `kind: "remove"`, `target.view` **must** be `"before"` and the anchor must be absent from After. If one `R-xx` modifies multiple visual elements in a comparable After scene (e.g., adding a button AND updating `status_banner` copy/tone), list additional anchors in `secondary_targets` so every undeclared diff is covered and every on-page marker links back to the same PRD card.
    - `prd_only` target: use when a behavioral rule has no meaningful page anchor, and state `reason`.
 3. **Stop for blocking questions (Evidence-First Question Discipline)**:
    - Before asking any question, check `rules.md` and `baseline.json`. **Never** ask to re-confirm existing documented rules or untouched controls that the request did not challenge (e.g., history retention rules like `HIST-01`/`HIST-02`, or untouched buttons like「导出单据」「打印报销单」) — preserve them by default and cite them as `documented` evidence.

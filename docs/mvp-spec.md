@@ -146,10 +146,11 @@ MVP 阶段仅支持以下命名组件与状态模型：
 - `exception`: 边界与例外说明（不改写无关旧规则）
 - `scenarios`: 场景步骤数组
 - `acceptance_criteria`: 可验证验收标准数组
-- `target`:
+- `target`: 主定位目标（PRD 卡片点击时默认跳转至此位置）
   - 可视化定位：`{ "mode": "visual", "view": "before" | "after" | "both", "scene_id": "<scene_id>", "anchor_id": "<anchor_id>", "role_id": "<optional role_id>" }`
     - `kind === "remove"` 时，`target.view` 必须为 `"before"`，且该 `anchor_id` 必须存在于 Before 基线控件/区域中、且在 After 对应场景中不存在！
   - 纯行为/无视觉锚点：`{ "mode": "prd_only", "reason": "<为什么无有效页面视觉锚点>" }`
+- `secondary_targets`（可选数组）：当同一条 `R-xx` 同时修改多处界面元素（例如新增主按钮的同时更新了顶部提示横幅文案/样式）时，可在此声明附加可视化锚点 `[{ "view": "after", "scene_id": "...", "anchor_id": "status_banner", "role_id"?: "..." }]`；原型上每一处标记均会跳回同一条 PRD 卡片，而 PRD 卡片点击跳往 `target` 主位置。
 
 顶层字段还包括：
 - `schema_version`, `case_id`, `title`, `created_at`
@@ -227,7 +228,8 @@ MVP 阶段仅支持以下命名组件与状态模型：
    - `kind === "remove"` 的视觉目标必须位于 `before` 且在 `after` 对应场景中不存在；
    - `target.mode === "prd_only"` 必须提供非空 `reason`；
    - 所有受支持的 `changes.json` 变更 ID 必须在最终 HTML 产物中可追踪（source-to-output ID coverage）。
-6. **安全性门禁**：禁止 `prototype.json` 中出现非白名单动作类型或可执行代码模式；渲染时对所有文本做 HTML 转义，嵌入 `<script type="application/json">` 时转义 `</` 防注入。
+6. **结构化差异覆盖门禁（禁止未申报改动通过校验）**：对 `prototype.json` 中与 `baseline.json` 处于同一可比业务状态的场景（`initial_scene_id` 或与 `baseline.initial_status.code` 相同的非编辑态场景），逐项对比控件增删、控件文案（`label`）、可见角色（`visible_roles`）、按钮样式（`style`）、顶部提示横幅（`tone`/`title`/`text`）、状态徽标与审批进度；任何未被 `changes.json` 的 `target` 或 `secondary_targets` 覆盖的差异必须报错，明确指出场景 ID、控件/区域与差异类型；用户操作后流转出的新业务状态（如编辑态、重提后待审批态）不误报为未申报差异。
+7. **安全性门禁**：禁止 `prototype.json` 中出现非白名单动作类型或可执行代码模式；渲染时对所有文本做 HTML 转义，嵌入 `<script type="application/json">` 时转义 `</` 防注入。
 
 ---
 
