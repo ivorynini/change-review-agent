@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "case_id": "expense-withdraw-cleanup",
+  "page_family": "b2b-detail-page",
+  "initial_view": "after",
+  "initial_role_id": "applicant",
+  "initial_scene_id": "pending_after",
+  "before_overrides": {
+    "anchor_change_map": {
+      "btn_urge": ["R-02"]
+    }
+  },
+  "scenes": [
+    {
+      "id": "pending_after",
+      "label": "财务审核中（可撤回 · 已移除催办）",
+      "description": "After 初始状态：移除「加急催办」，仅报销申请人可见「撤回修改」。",
+      "status": { "code": "finance_review", "label": "财务审核中", "tone": "info" },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "info",
+        "title": "当前处于财务审核阶段 · 支持申请人撤回修改",
+        "text": "受限例外生效：报销申请人可在进入出纳打款前点击「撤回修改」修订后重提；原「加急催办」按钮已移除。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "approved", "time": "2026-05-06 13:10" },
+          { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "active", "time": "当前节点" },
+          { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": false,
+      "editable_fields": [],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_print",
+          "anchor_id": "btn_print",
+          "label": "打印报销单",
+          "style": "secondary",
+          "visible_roles": ["applicant", "finance"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+          }
+        },
+        {
+          "id": "btn_withdraw_edit",
+          "anchor_id": "btn_withdraw_edit",
+          "label": "撤回修改",
+          "style": "primary",
+          "visible_roles": ["applicant"],
+          "change_ids": ["R-01"],
+          "action": {
+            "type": "open_editor",
+            "target_scene_id": "withdrawn_edit",
+            "change_id": "R-01",
+            "toast": "已撤回进入编辑态（R-01），后台将同步释放财务审批人待办并发送站内信（R-03）。"
+          }
+        }
+      ],
+      "preserve_history": true
+    },
+    {
+      "id": "withdrawn_edit",
+      "label": "已撤回（编辑修订中）",
+      "description": "报销申请人修订发票抬头、出差事由与费用天数。",
+      "status": { "code": "withdrawn", "label": "已撤回（修改中）", "tone": "warn" },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "warn",
+        "title": "单据已撤回 · 正在修订 EXP-2026-0912",
+        "text": "请修改发票抬头、出差事由或费用数量。重新提交后将保留原审批记录，并从第 1 节点「部门主管审批」重新开始。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "withdrawn", "time": "已撤回" },
+          { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "cancelled", "time": "待办已释放" },
+          { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": true,
+      "editable_fields": ["invoice_title", "reason"],
+      "editable_items": true,
+      "controls": [
+        {
+          "id": "btn_cancel_withdraw",
+          "anchor_id": "btn_cancel_withdraw",
+          "label": "返回查看",
+          "style": "secondary",
+          "visible_roles": ["applicant"],
+          "action": {
+            "type": "cancel_edit",
+            "target_scene_id": "pending_after",
+            "toast": "已放弃未保存的编辑草稿。"
+          }
+        },
+        {
+          "id": "btn_resubmit_exp",
+          "anchor_id": "btn_resubmit_exp",
+          "label": "保存并重新提交",
+          "style": "primary",
+          "visible_roles": ["applicant"],
+          "change_ids": ["R-01"],
+          "action": {
+            "type": "submit_transition",
+            "target_scene_id": "resubmitted_after",
+            "change_id": "R-01",
+            "require_non_empty": ["invoice_title", "reason"],
+            "preserve_history": true,
+            "append_history": {
+              "actor": "苏晴",
+              "node": "撤回重提",
+              "action": "修改并重新提交",
+              "note_prefix": "已撤回修订并重新提交："
+            },
+            "toast": "重新提交成功：已从第 1 节点「部门主管审批」重新开始，原有审批记录完整保留。"
+          }
+        }
+      ],
+      "preserve_history": true
+    },
+    {
+      "id": "resubmitted_after",
+      "label": "待审批（重新从主管节点开始）",
+      "description": "重新提交后状态：第 1 节点「部门主管审批」重新进入审批中。",
+      "status": { "code": "pending_manager", "label": "待主管审批", "tone": "info" },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "success",
+        "title": "已重新提交审批 · 当前节点：部门主管审批",
+        "text": "修订后的报销单已重新进入第 1 审批节点，历史审批与撤回记录已完整保留。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "active", "time": "当前节点" },
+          { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "pending", "time": "" },
+          { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": false,
+      "editable_fields": [],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_print",
+          "anchor_id": "btn_print",
+          "label": "打印报销单",
+          "style": "secondary",
+          "visible_roles": ["applicant", "finance"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+          }
+        }
+      ],
+      "preserve_history": true
+    }
+  ]
+}

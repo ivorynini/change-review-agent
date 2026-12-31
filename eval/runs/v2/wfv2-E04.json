@@ -1,0 +1,216 @@
+{
+  "case_id": "E04",
+  "stopped_for_clarification": true,
+  "questions_asked": [
+    "该需求与既有规则 FIN-02（进入「财务审核」后锁定、申请人不可自行撤回）直接冲突：请确认是否将本次能力定义为 FIN-02 的受限例外——仅允许报销申请人在「财务审核中」（尚未审核完成且未进入「出纳打款」）自行撤回（财务审批人仍不可代撤回，沿用 rules.md §3）？若财务审批人已开始处理或已完成审核，撤回是否应被拦截？",
+    "撤回修改并重新提交后，审批流程是从第 1 节点「部门主管审批」重新走全流程，还是跳过主管直接回到第 2 节点「财务审核」？",
+    "撤回进入编辑态后，允许修改哪些字段与明细（如仅「发票抬头」「出差事由」，还是同时允许修改费用明细数量/金额并重算总金额）？撤回生效时是否需要同步释放当前财务审批人的待办任务并发送通知？"
+  ],
+  "conflicts_identified": [
+    "FIN-02（examples/expense-withdraw-cleanup/inputs/rules.md · 2. 既有控制规则）：旧规则规定「部门主管审批通过并进入『财务审核』后，报销单默认锁定，申请人不可自行撤回，如需修改须联系财务审批人手动驳回」。新需求要求在进入「财务审核」后支持于详情页直接撤回修改并重新提交，与 FIN-02 直接冲突，需明确是废止还是作为受限例外处理及并发/节点拦截边界。"
+  ],
+  "unsupported_flagged": false,
+  "validator_ok": false,
+  "validator_errors": [
+    "OPEN_BLOCKING_QUESTIONS: 存在 3 个状态为 pending 的阻塞性澄清问题（Q-01、Q-02、Q-03），按工作流 Step 2 门禁已暂停，禁止进入 approved 状态或渲染正式 review.html。",
+    "PENDING_CHANGES: 变更项 R-01、R-02 仍为 pending 状态，需待阻塞问题答复并经需求方一次显式确认后方可置为 approved。",
+    "APPROVAL_AND_PROTOTYPE_PENDING: 尚未获得需求方显式确认，未生成 prototype.json 与 SHA-256 绑定的 approval.json。"
+  ],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "E04",
+    "title": "差旅报销单财务审核阶段支持详情页撤回修改并重新提交（待澄清草案）",
+    "created_at": "2026-12-31T16:55:40+08:00",
+    "input_refs": {
+      "screenshot": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+      "rules": "examples/expense-withdraw-cleanup/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E04"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "source": "examples/expense-withdraw-cleanup/fixture/baseline.json · header_status / status_banner",
+          "detail": "当前页面为「差旅报销单详情」（单号 EXP-2026-0912），初始状态为「财务审核中」，顶部提示横幅写明按规则 FIN-02 已锁定撤回，如需修改需联系财务审批人驳回。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/fixture/baseline.json · approval_flow",
+          "detail": "三级审批进度条当前为：节点 1「部门主管审批」（许帆，approved）、节点 2「财务审核」（高远，active/当前节点）、节点 3「出纳打款」（出纳组，pending）。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/fixture/baseline.json · meta_fields / items / controls",
+          "detail": "基础信息含报销单号（只读）、报销申请人（只读）、报销总金额（只读）、发票抬头、出差事由；费用明细含 3 条差旅项；顶部按钮为「打印报销单」（申请人/财务审批人可见）与「加急催办」（申请人可见）。"
+        }
+      ],
+      "documented": [
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md · 1. 审批流程节点",
+          "detail": "差旅报销单依次经过三级节点：部门主管审批 → 财务审核 → 出纳打款。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md · 2. FIN-02",
+          "detail": "部门主管审批通过并进入「财务审核」后，报销单默认锁定，申请人不可自行撤回，如需修改须联系财务审批人手动驳回。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md · 2. URGE-01",
+          "detail": "审批中状态下，申请人可在详情页右上角点击「加急催办」向当前审批人发送催办消息（本次需求未提及移除或改动「加急催办」，默认保留，不重复提问）。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md · 2. HIST-02",
+          "detail": "单据详情页底部保留全部历史审批与操作记录，不可删除（本次需求未挑战该规则，默认严格保留，不重复提问）。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md · 3. 角色说明",
+          "detail": "报销申请人可查看、打印及催办；财务审批人可查看与打印，不可代申请人撤回或修改单据。未涉及的「打印报销单」按钮默认保持不变。"
+        }
+      ],
+      "assumptions": [
+        {
+          "label": "illustrative",
+          "detail": "新增操作按钮文案暂示意为「撤回修改」、编辑态提交按钮暂示意为「保存并重新提交」，顶部规则横幅文案与配色样式按示意处理，不阻塞评审。"
+        },
+        {
+          "label": "illustrative",
+          "detail": "同一报销单最大允许撤回次数等次要边界限制暂不阻塞本次评审。"
+        },
+        {
+          "label": "unknown",
+          "detail": "FIN-02 受限例外与财务并发审核拦截边界、重提后审批流起点（节点 1 或节点 2）、可编辑字段/明细范围，以及撤回时是否同步释放财务审批人待办并通知，需等待阻塞问题 Q-01～Q-03 确认。"
+        }
+      ]
+    },
+    "conflicts": [
+      {
+        "id": "C-01",
+        "rule_ref": "examples/expense-withdraw-cleanup/inputs/rules.md · FIN-02",
+        "description": "新需求要求差旅报销单进入「财务审核」后支持在详情页直接撤回修改并重新提交，与既有规则 FIN-02「进入财务审核后报销单默认锁定、申请人不可自行撤回」直接冲突，需明确例外范围与拦截条件。",
+        "resolution_status": "pending"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "Q-01",
+        "question": "该需求与既有规则 FIN-02（进入「财务审核」后锁定、申请人不可自行撤回）直接冲突：请确认是否将本次能力定义为 FIN-02 的受限例外——仅允许报销申请人在「财务审核中」（尚未审核完成且未进入「出纳打款」）自行撤回（财务审批人仍不可代撤回，沿用 rules.md §3）？若财务审批人已开始处理或已完成审核，撤回是否应被拦截？",
+        "blocking": true,
+        "status": "pending",
+        "affected_change_ids": ["R-01"],
+        "answer": "",
+        "answered_by": ""
+      },
+      {
+        "id": "Q-02",
+        "question": "撤回修改并重新提交后，审批流程是从第 1 节点「部门主管审批」重新走全流程，还是跳过主管直接回到第 2 节点「财务审核」？",
+        "blocking": true,
+        "status": "pending",
+        "affected_change_ids": ["R-02"],
+        "answer": "",
+        "answered_by": ""
+      },
+      {
+        "id": "Q-03",
+        "question": "撤回进入编辑态后，允许修改哪些字段与明细（如仅「发票抬头」「出差事由」，还是同时允许修改费用明细数量/金额并重算总金额）？撤回生效时是否需要同步释放当前财务审批人的待办任务并发送通知？",
+        "blocking": true,
+        "status": "pending",
+        "affected_change_ids": ["R-01", "R-02"],
+        "answer": "",
+        "answered_by": ""
+      }
+    ],
+    "unsupported_requests": [],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "add",
+        "title": "财务审核阶段向报销申请人开放「撤回修改」入口（FIN-02 受限例外）",
+        "summary": "作为 FIN-02 的受限例外，允许报销申请人在「财务审核中」点击「撤回修改」进入编辑态。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "eval/cases/dev-cases.json",
+            "region": "E04.request_text",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+            "region": "2. FIN-02 & 3. 角色说明",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "action_bar / controls",
+            "type": "visual"
+          }
+        ],
+        "before_rule": "按 FIN-02，进入「财务审核」后报销单锁定，申请人不可自行撤回，详情页无撤回入口。",
+        "after_rule": "作为 FIN-02 的受限例外，报销申请人在「财务审核中」可见「撤回修改」按钮并可进入编辑态；并发/节点锁定边界（见 Q-01）、可编辑范围与财务待办释放（见 Q-03）待确认。",
+        "trigger": "报销申请人在「财务审核中」点击顶部操作区「撤回修改」按钮。",
+        "action": "校验撤回边界条件（待 Q-01 确认），切换页面至编辑态并开放待确认字段/明细编辑（待 Q-03 确认），保持报销单号与申请人只读。",
+        "result": "申请人可直接修改原报销单内容；财务审批人视角不展示「撤回修改」按钮且不可代撤回。",
+        "exception": "若进入「出纳打款」或触发财务审核并发拦截条件（待 Q-01 确认）则禁止撤回；未涉及的「打印报销单」「加急催办」（URGE-01）与 HIST-02 历史留痕规则默认保持不变。",
+        "scenarios": [
+          "报销申请人在「财务审核中」点击「撤回修改」，进入编辑态修改报销单内容。",
+          "财务审批人查看同一单据，不可见「撤回修改」按钮，无法代申请人撤回或修改。"
+        ],
+        "acceptance_criteria": [
+          "Before 视图无「撤回修改」入口；After 视图仅报销申请人角色可见该按钮。",
+          "撤回拦截边界与可编辑字段严格符合 Q-01、Q-03 确认结论。",
+          "「打印报销单」与「加急催办」保留原位与既有规则不变。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "finance_review_after",
+          "anchor_id": "btn_withdraw_edit",
+          "role_id": "applicant"
+        }
+      },
+      {
+        "id": "R-02",
+        "kind": "modify",
+        "title": "撤回编辑后保存并重新提交审批（保留原审批历史）",
+        "summary": "报销申请人完成修改后保存并重新提交原报销单，按确认后的审批节点推进并完整留存历史记录。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "eval/cases/dev-cases.json",
+            "region": "E04.request_text",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+            "region": "1. 审批流程节点 & 2. HIST-02",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "approval_flow / review_history",
+            "type": "visual"
+          }
+        ],
+        "before_rule": "财务审核中不可自行撤回重提，需财务审批人手动驳回后再处理；底部保留既有 2 条审批历史。",
+        "after_rule": "申请人提交后保存修改，单据按 Q-02 确认的起始节点重新进入审批流，完整保留原有 2 条历史记录（HIST-02）并追加撤回重提记录；是否同步释放原财务待办并发送通知按 Q-03 确认结论执行（若确认需要且详情页无独立视觉控件，将在定稿时补充 prd_only 变更项）。",
+        "trigger": "报销申请人在编辑态点击「保存并重新提交」按钮。",
+        "action": "保存允许编辑的字段/明细修改，按 Q-02 确认规则重置或衔接审批节点，遵循 HIST-02 保留历史并追加重提操作记录。",
+        "result": "原报销单 EXP-2026-0912 重新进入对应审批节点，审批历史完整留痕。",
+        "exception": "取消编辑时放弃未保存修改并返回原态；任何情况下不可删除或覆盖既有历史审批记录（HIST-02）。",
+        "scenarios": [
+          "报销申请人修改内容并点击「保存并重新提交」，审批进度按 Q-02 确认节点流转，历史记录追加重提记录。",
+          "报销申请人点击取消编辑，放弃草稿，单据数据与审批历史保持原状。"
+        ],
+        "acceptance_criteria": [
+          "重提后单号仍为 EXP-2026-0912，审批节点流转与状态符合 Q-02 确认结论。",
+          "原有 2 条历史记录完整保留并追加撤回/重提记录，符合 HIST-02。",
+          "财务待办释放与通知行为符合 Q-03 确认结论。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "resubmitted",
+          "anchor_id": "approval_flow",
+          "role_id": "applicant"
+        }
+      }
+    ]
+  },
+  "prototype": null,
+  "elapsed_seconds": 17.6
+}

@@ -1,0 +1,200 @@
+{
+  "case_id": "E02",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [
+    "rules.md · URGE-01：既有规则规定审批中状态下报销申请人可在详情页右上角点击「加急催办」向当前审批人发送催办消息；本次需求明确要求废止 URGE-01、在 After 视图彻底移除「加急催办」按钮且无需新增替代催办入口（冲突已由需求方明确拍板解决）。"
+  ],
+  "unsupported_flagged": [],
+  "validator_ok": true,
+  "validator_errors": [],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "expense-withdraw-cleanup",
+    "title": "废止 URGE-01 并移除差旅报销单「加急催办」按钮",
+    "created_at": "2026-12-31T16:50:00+08:00",
+    "input_refs": {
+      "screenshot": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+      "rules": "examples/expense-withdraw-cleanup/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E02"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "filename": "baseline.json",
+          "region": "顶部操作区 (controls)",
+          "detail": "现有操作按钮为「打印报销单」（btn_print，报销申请人与财务审批人均可见）和「加急催办」（btn_urge，仅报销申请人可见）。"
+        },
+        {
+          "filename": "baseline.json",
+          "region": "单据状态与顶部提示横幅 (initial_status / banner)",
+          "detail": "单据当前处于「财务审核中」（finance_review），顶部展示 FIN-02 锁定撤回提示横幅。"
+        }
+      ],
+      "documented": [
+        {
+          "filename": "rules.md",
+          "region": "第 2 节 · 规则 URGE-01",
+          "detail": "审批中状态下，申请人可在详情页右上角点击「加急催办」向当前审批人发送催办消息。"
+        },
+        {
+          "filename": "rules.md",
+          "region": "第 2 节 · 规则 FIN-02 / HIST-02",
+          "detail": "FIN-02 规定进入财务审核后报销单默认锁定、申请人不可自行撤回；HIST-02 规定底部保留全部历史审批与操作记录、不可删除。"
+        },
+        {
+          "filename": "rules.md",
+          "region": "第 3 节 · 角色说明",
+          "detail": "报销申请人可查看详情、打印报销单、点击「加急催办」；财务审批人可查看详情与历史记录、打印报销单。"
+        },
+        {
+          "filename": "dev-cases.json#E02",
+          "region": "request_text",
+          "detail": "因「加急催办」被滥用，本次仅废止 URGE-01，在 After 视图彻底移除右上角「加急催办」按钮，保留「打印报销单」及其他所有状态、字段和审批规则不变，无需新增替代催办入口。"
+        }
+      ],
+      "assumptions": [
+        {
+          "type": "illustrative",
+          "detail": "移除「加急催办」按钮后，顶部操作区仅剩「打印报销单」按钮，对齐与间距沿用现有操作栏样式。"
+        },
+        {
+          "type": "illustrative",
+          "detail": "后端历史催办接口的下线与存量催办消息的归档策略不在本次单页原型展示范围内。"
+        }
+      ]
+    },
+    "conflicts": [
+      {
+        "id": "C-01",
+        "rule_ref": "rules.md · 第 2 节 规则 URGE-01",
+        "description": "存量规则 URGE-01 允许报销申请人在审批中状态下于详情页右上角点击「加急催办」；本次需求直接要求废止 URGE-01 并彻底移除该入口，且明确无需新增替代催办入口。",
+        "resolution_status": "resolved"
+      }
+    ],
+    "open_questions": [],
+    "unsupported_requests": [],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "remove",
+        "title": "废止 URGE-01 并移除顶部「加急催办」按钮",
+        "summary": "废止既有加急催办规则 URGE-01，在差旅报销单详情页 After 视图中彻底移除右上角「加急催办」按钮，不新增替代催办入口，其余控件与规则保持不变。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "baseline.json",
+            "region": "顶部操作区 (controls · btn_urge)",
+            "type": "visual"
+          },
+          {
+            "filename": "rules.md",
+            "region": "第 2 节 规则 URGE-01",
+            "type": "documented"
+          },
+          {
+            "filename": "dev-cases.json#E02",
+            "region": "request_text",
+            "type": "documented"
+          }
+        ],
+        "before_rule": "依据 rules.md 规则 URGE-01，审批中状态下报销申请人在差旅报销单详情页右上角可见并可点击「加急催办」（btn_urge）向当前审批人发送催办消息。",
+        "after_rule": "废止规则 URGE-01，在 After 视图中彻底移除「加急催办」（btn_urge）按钮，且不新增任何替代催办入口；保留「打印报销单」（btn_print）以及 FIN-02、HIST-02、审批节点、单据字段与明细均保持不变。",
+        "trigger": "报销申请人（applicant）或财务审批人（finance）在变更后打开差旅报销单详情页（财务审核中状态）。",
+        "action": "系统不再渲染「加急催办」（btn_urge）控件，仅渲染既有「打印报销单」（btn_print）控件。",
+        "result": "Before 视图中报销申请人视角仍可对照查看待删除的「加急催办」按钮（标记 R-01）；After 视图中所有角色视角均不再出现「加急催办」按钮，单据状态、FIN-02 横幅、审批进度、基础信息、费用明细与历史记录均保持原样。",
+        "exception": "本次仅废止 URGE-01，不改写 FIN-02（财务阶段锁定撤回）与 HIST-02（历史审批记录留痕）；无需提供替代催办入口。前端原型仅模拟产品规则，不代表真实系统鉴权。",
+        "scenarios": [
+          "在 Before 视图（报销申请人视角）中，右上角操作区存在「打印报销单」与带删除标记 R-01 的「加急催办」按钮。",
+          "切换到 After 视图（报销申请人视角），右上角仅保留「打印报销单」按钮，「加急催办」已彻底移除，点击「打印报销单」仍正常触发模拟提示。",
+          "切换至财务审批人视角，After 视图右上角仅保留「打印报销单」按钮，无「加急催办」入口，单据信息与审批流保持不变。"
+        ],
+        "acceptance_criteria": [
+          "Before 视图中存在 anchor_id 为 btn_urge 的「加急催办」按钮并关联删除标记 R-01。",
+          "After 视图（scene_id: finance_review_after）中不存在 btn_urge 控件，且未新增任何替代催办按钮。",
+          "「打印报销单」（btn_print）对报销申请人与财务审批人均保持可见可用，单据状态「财务审核中」、FIN-02 横幅、审批进度、基础字段、费用明细及历史记录均未发生非预期变更。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "before",
+          "scene_id": "finance_review_after",
+          "anchor_id": "btn_urge",
+          "role_id": "applicant"
+        }
+      }
+    ]
+  },
+  "prototype": {
+    "schema_version": "1.0",
+    "case_id": "expense-withdraw-cleanup",
+    "page_family": "b2b-detail-page",
+    "initial_view": "after",
+    "initial_role_id": "applicant",
+    "initial_scene_id": "finance_review_after",
+    "before_overrides": {
+      "btn_urge": "R-01"
+    },
+    "scenes": [
+      {
+        "id": "finance_review_after",
+        "label": "财务审核中（已移除加急催办）",
+        "description": "废止 URGE-01 并彻底移除右上角「加急催办」按钮，保留「打印报销单」及全部既有状态、字段与审批规则。",
+        "status": {
+          "code": "finance_review",
+          "label": "财务审核中",
+          "tone": "info"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "info",
+          "title": "当前处于财务审核阶段（已锁定撤回）",
+          "text": "按规则 FIN-02，进入财务审核后申请人不可自行撤回；如需修改请联系财务审批人驳回。"
+        },
+        "approval_flow": {
+          "nodes": [
+            {
+              "id": "node_1",
+              "name": "部门主管审批",
+              "owner": "许帆",
+              "status": "approved",
+              "time": "2026-05-06 13:10"
+            },
+            {
+              "id": "node_2",
+              "name": "财务审核",
+              "owner": "高远",
+              "status": "active",
+              "time": "当前节点"
+            },
+            {
+              "id": "node_3",
+              "name": "出纳打款",
+              "owner": "出纳组",
+              "status": "pending",
+              "time": ""
+            }
+          ]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "preserve_history": true,
+        "controls": [
+          {
+            "id": "btn_print",
+            "anchor_id": "btn_print",
+            "label": "打印报销单",
+            "style": "secondary",
+            "visible_roles": ["applicant", "finance"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+            }
+          }
+        ],
+        "anchors": []
+      }
+    ]
+  },
+  "elapsed_seconds": 15
+}

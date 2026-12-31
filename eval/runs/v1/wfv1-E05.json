@@ -1,0 +1,482 @@
+{
+  "case_id": "E05",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [
+    {
+      "id": "C-01",
+      "rule_ref": "examples/rejection-resubmit/inputs/rules.md · 第 2 节 规则 LOCK-01（终态锁定）",
+      "description": "既有规则 LOCK-01 规定已驳回采购申请单为终态锁定，任何角色不可在原单修改或二次提交。业务方已拍板将其建模为 LOCK-01 的受限例外：仅原提交人在「已驳回」状态可在原单修改并重新提交，审批人及其他状态仍维持锁定。",
+      "resolution_status": "resolved"
+    }
+  ],
+  "unsupported_flagged": [],
+  "validator_ok": true,
+  "validator_errors": [],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "rejection-resubmit",
+    "title": "采购申请单已驳回支持原提交人原单修改并重新提交",
+    "created_at": "2026-12-31T16:50:00+08:00",
+    "input_refs": {
+      "screenshot": "examples/rejection-resubmit/fixture/baseline.json",
+      "rules": "examples/rejection-resubmit/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E05"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "filename": "examples/rejection-resubmit/fixture/baseline.json",
+          "region": "顶部状态栏与提示横幅（initial_status / status_banner）",
+          "summary": "单据 PR-2026-0418 当前处于「已驳回」状态，横幅提示按 LOCK-01 已驳回单据不可修改。"
+        },
+        {
+          "filename": "examples/rejection-resubmit/fixture/baseline.json",
+          "region": "顶部操作按钮区（controls）",
+          "summary": "Before 基线仅包含「导出单据」（submitter/approver 可见）与「复制为新申请」（submitter 可见），无「修改并重新提交」入口。"
+        },
+        {
+          "filename": "examples/rejection-resubmit/fixture/baseline.json",
+          "region": "审批进度、基础信息、采购明细与历史记录区",
+          "summary": "展示三级审批节点（node_1 已通过、node_2 已驳回、node_3 待审批）、5 个基础字段（含只读单号/原提交人/总金额及可配预算科目/采购事由）、3 条采购明细（总计 ¥18,600.00）及 3 条历史审批记录。"
+        }
+      ],
+      "documented": [
+        {
+          "filename": "examples/rejection-resubmit/inputs/rules.md",
+          "region": "第 1 节 审批流程节点",
+          "summary": "采购申请单固定经过三级串行审批：直属主管审批 → 财务复核 → 采购总监终审。"
+        },
+        {
+          "filename": "examples/rejection-resubmit/inputs/rules.md",
+          "region": "第 2 节 规则 LOCK-01 与 HIST-01",
+          "summary": "LOCK-01 规定已驳回单据终态锁定不可原单修改重提；HIST-01 规定所有历史审批记录必须完整保留，不可覆盖或删除。"
+        },
+        {
+          "filename": "eval/cases/dev-cases.json#E05",
+          "region": "需求拍板规则 1-3",
+          "summary": "明确作为 LOCK-01 受限例外：仅原提交人在已驳回状态可见「修改并重新提交」主按钮；编辑态允许改预算科目、采购事由（二者必填）及明细数量，单号与原提交人只读；提交后重算总金额、变更为「待审批」、保留原 3 条历史并追加重提记录、从第 1 节点重跑；其余控件不变。"
+        }
+      ],
+      "assumptions": [
+        {
+          "label": "illustrative",
+          "description": "编辑态辅助按钮「取消编辑」、提示横幅更新文案、提交成功提示 toast 以及重提历史记录的节点文案为示意性文案，不影响核心业务规则。"
+        },
+        {
+          "label": "illustrative",
+          "description": "角色权限切换仅在原型内做前端产品规则模拟，不替代真实后端接口鉴权。"
+        }
+      ]
+    },
+    "conflicts": [
+      {
+        "id": "C-01",
+        "rule_ref": "examples/rejection-resubmit/inputs/rules.md · 第 2 节 规则 LOCK-01",
+        "description": "允许原提交人在已驳回状态于原单修改并重新提交，与旧规则 LOCK-01「已驳回单据终态锁定不可原单修改」冲突；经业务方拍板处理为 LOCK-01 的受限例外，不改写非原提交人及非已驳回场景的锁定规则。",
+        "resolution_status": "resolved"
+      }
+    ],
+    "open_questions": [],
+    "unsupported_requests": [],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "add",
+        "title": "已驳回态为原提交人新增「修改并重新提交」主入口",
+        "summary": "作为 LOCK-01 的受限例外，仅原提交人在已驳回状态可见「修改并重新提交」主按钮，审批人不可见。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/rejection-resubmit/inputs/rules.md",
+            "region": "第 2 节 规则 LOCK-01 / 第 3 节 角色说明",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/rejection-resubmit/fixture/baseline.json",
+            "region": "顶部操作区（controls）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E05",
+            "region": "规则 1",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "按规则 LOCK-01，已驳回采购申请单终态锁定，任何角色均无原单修改入口，顶部操作区仅有「导出单据」和原提交人可见的「复制为新申请」。",
+        "after_rule": "作为 LOCK-01 的受限例外，在「已驳回」状态下仅对原提交人展示「修改并重新提交」主按钮；审批人视角不展示该入口；原有「导出单据」与「复制为新申请」保持不变。",
+        "trigger": "原提交人（submitter）查看处于「已驳回」状态的采购申请详情页并点击「修改并重新提交」。",
+        "action": "系统校验当前角色为原提交人且单据状态为已驳回后，切换页面进入原单编辑态并载入当前字段与明细草稿。",
+        "result": "页面从「已驳回」只读视图进入「编辑态」，审批人视角下该按钮隐藏。",
+        "exception": "审批人（approver）在任何状态均不可见此按钮；非已驳回状态（如重新提交后的「待审批」状态）不展示此入口，保留 LOCK-01 对其他场景的约束。",
+        "scenarios": [
+          "以原提交人视角打开 After 视图的「已驳回」场景，可见「修改并重新提交」主按钮以及原「导出单据」「复制为新申请」。",
+          "切换至审批人视角，仅可见「导出单据」，不可见「修改并重新提交」。",
+          "切换至 Before 视图，原提交人与审批人均不可见「修改并重新提交」。"
+        ],
+        "acceptance_criteria": [
+          "After 视图已驳回状态下，原提交人可见「修改并重新提交」主按钮，点击后进入编辑态。",
+          "审批人视角下「修改并重新提交」不可见。",
+          "Before 视图无此按钮；「导出单据」与「复制为新申请」位置和行为不变。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "rejected_after",
+          "anchor_id": "btn_edit_resubmit",
+          "role_id": "submitter"
+        }
+      },
+      {
+        "id": "R-02",
+        "kind": "add",
+        "title": "编辑态局部开放预算科目、采购事由与明细数量修改及必填校验",
+        "summary": "编辑态允许原提交人修改预算科目、采购事由和采购明细数量，校验必填并保持单号与原提交人只读。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/rejection-resubmit/fixture/baseline.json",
+            "region": "基础信息区（meta_fields）与采购明细表（items）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E05",
+            "region": "规则 2",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "已驳回采购申请单不支持原单编辑，所有基础字段与采购明细均为只读展示。",
+        "after_rule": "进入编辑态后，开放「预算科目（budget_code）」「采购事由（reason）」输入与采购明细数量（qty）调整，其中预算科目与采购事由为必填项；申请单号（PR-2026-0418）与原提交人保持只读，申请总金额随明细数量自动重算；提供「提交重新审批」和「取消编辑」按钮。",
+        "trigger": "原提交人在编辑态修改预算科目、采购事由或明细数量，并点击「提交重新审批」或「取消编辑」。",
+        "action": "点击「提交重新审批」时校验预算科目与采购事由非空并保存修改、重算总金额；点击「取消编辑」时放弃未保存草稿并返回已驳回态。",
+        "result": "校验通过则保存修改并重算总金额进入重提态；若必填项为空则阻止提交并提示补填；取消编辑则恢复修改前快照。",
+        "exception": "申请单号 PR-2026-0418 与原提交人字段不可编辑；审批人不可进入编辑态。",
+        "scenarios": [
+          "原提交人进入编辑态，修改预算科目、采购事由与某项采购明细数量，页面重算总金额。",
+          "清空预算科目或采购事由后点击「提交重新审批」，系统拦截并提示必填。",
+          "点击「取消编辑」放弃未保存修改并返回「已驳回」场景。"
+        ],
+        "acceptance_criteria": [
+          "编辑态仅开放 budget_code、reason 与明细数量 qty 编辑，request_id 与 applicant 保持只读。",
+          "budget_code 与 reason 为空时禁止提交。",
+          "修改明细数量后总金额自动重算；点击「取消编辑」可恢复未修改前内容。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "editing",
+          "anchor_id": "btn_submit_resubmit",
+          "role_id": "submitter"
+        }
+      },
+      {
+        "id": "R-03",
+        "kind": "modify",
+        "title": "重新提交后状态流转为「待审批」并从第 1 节点重新审批",
+        "summary": "点击「提交重新审批」后单据状态变为「待审批」，审批流程从第 1 节点「直属主管审批」重新开始。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/rejection-resubmit/inputs/rules.md",
+            "region": "第 1 节 审批流程节点",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/rejection-resubmit/fixture/baseline.json",
+            "region": "审批进度区（approval_flow）与状态徽标",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E05",
+            "region": "规则 3",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "单据被财务复核驳回后停留在「已驳回」终态，节点 1 为已通过、节点 2 为已驳回、节点 3 为待审批，无法重启原单审批流。",
+        "after_rule": "原提交人提交重新审批成功后，单据状态由「已驳回」变更为「待审批」，审批进度条重置并从第 1 节点「直属主管审批」重新开始（节点 1 为当前审批中，节点 2 财务复核与节点 3 采购总监终审回到待审批）。",
+        "trigger": "原提交人在编辑态通过必填校验并点击「提交重新审批」。",
+        "action": "保存修改后的字段与明细并重算总金额，更新单据状态为「待审批」，将审批进度重置至第 1 节点「直属主管审批」。",
+        "result": "单据进入「待审批」只读态，顶部横幅与审批进度条均反映从第 1 节点重新审批，且不再展示「修改并重新提交」按钮。",
+        "exception": "不跳过第 1 节点「直属主管审批」，确保修改后的预算科目、事由与总金额完整重走三级串行审批。",
+        "scenarios": [
+          "在编辑态修改明细数量并点击「提交重新审批」，状态徽标切换为「待审批」。",
+          "审批进度条中「直属主管审批」变为当前节点，「财务复核」与「采购总监终审」变为待审批。",
+          "申请总金额展示重算后的最新金额。"
+        ],
+        "acceptance_criteria": [
+          "重提后状态徽标为「待审批」。",
+          "审批进度节点 1「直属主管审批」处于 active，节点 2 和节点 3 处于 pending。",
+          "基础信息区展示保存后的新预算科目、新采购事由及重算后的总金额。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "resubmitted",
+          "anchor_id": "approval_flow",
+          "role_id": "submitter"
+        }
+      },
+      {
+        "id": "R-04",
+        "kind": "modify",
+        "title": "完整保留原 3 条历史审批记录并追加重新提交记录",
+        "summary": "遵循 HIST-01，重提后保留原有全部 3 条提交与审批历史并按时间顺序追加一条重新提交操作记录。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/rejection-resubmit/inputs/rules.md",
+            "region": "第 2 节 规则 HIST-01（审批历史留存）",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/rejection-resubmit/fixture/baseline.json",
+            "region": "历史审批记录区（review_history）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E05",
+            "region": "规则 3",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "底部历史记录区仅留存首次发起申请、直属主管通过与财务复核驳回共 3 条记录，因不允许原单重提故无重提留痕。",
+        "after_rule": "重新提交生效时严格遵循 HIST-01，完整保留原有 3 条历史记录（含原驳回意见），并在记录区追加 1 条原提交人的「修改并重提」记录。",
+        "trigger": "原提交人点击「提交重新审批」并提交成功。",
+        "action": "在既有 review_history 列表末尾追加一条包含操作人、节点（重新提交）、动作（修改并重提）与修改摘要的留痕记录。",
+        "result": "历史审批记录区共有 4 条记录（原 3 条完整保留 + 新增 1 条重提记录）。",
+        "exception": "禁止覆盖、清空或折叠隐藏原有的 3 条历史审批记录（尤其是财务复核驳回原因）。",
+        "scenarios": [
+          "提交重新审批后滚动至历史审批记录区，核对原 hist_1、hist_2、hist_3 完整存在且末尾新增 1 条林舟的重提记录。"
+        ],
+        "acceptance_criteria": [
+          "重提后原有 3 条历史记录全部保留且内容未被改写。",
+          "历史记录末尾新增 1 条原提交人的重新提交操作记录。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "resubmitted",
+          "anchor_id": "review_history",
+          "role_id": "submitter"
+        }
+      }
+    ]
+  },
+  "prototype": {
+    "schema_version": "1.0",
+    "case_id": "rejection-resubmit",
+    "page_family": "b2b-detail-page",
+    "initial_view": "after",
+    "initial_role_id": "submitter",
+    "initial_scene_id": "rejected_after",
+    "before_overrides": {},
+    "scenes": [
+      {
+        "id": "rejected_after",
+        "label": "已驳回（支持原单修改重提）",
+        "description": "LOCK-01 受限例外：原提交人可见「修改并重新提交」主按钮，审批人视角保持只读。",
+        "status": {
+          "code": "rejected",
+          "label": "已驳回",
+          "tone": "danger"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "warning",
+          "title": "单据已驳回，原提交人可修改并重新提交",
+          "text": "作为 LOCK-01 的受限例外，仅原提交人可点击「修改并重新提交」修改预算科目、采购事由与明细数量；审批人仍不可编辑。",
+          "change_ids": ["R-01"]
+        },
+        "approval_flow": {
+          "anchor_id": "approval_flow",
+          "nodes": [
+            { "id": "node_1", "name": "直属主管审批", "owner": "陈默", "status": "approved", "time": "2026-04-18 10:15" },
+            { "id": "node_2", "name": "财务复核", "owner": "周明", "status": "rejected", "time": "2026-04-18 14:32" },
+            { "id": "node_3", "name": "采购总监终审", "owner": "韩雪", "status": "pending", "time": "" }
+          ]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "controls": [
+          {
+            "id": "btn_edit_resubmit",
+            "anchor_id": "btn_edit_resubmit",
+            "label": "修改并重新提交",
+            "style": "primary",
+            "visible_roles": ["submitter"],
+            "change_ids": ["R-01"],
+            "action": {
+              "type": "open_editor",
+              "target_scene_id": "editing",
+              "change_id": "R-01"
+            }
+          },
+          {
+            "id": "btn_export",
+            "anchor_id": "btn_export",
+            "label": "导出单据",
+            "style": "secondary",
+            "visible_roles": ["submitter", "approver"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+            }
+          },
+          {
+            "id": "btn_copy_new",
+            "anchor_id": "btn_copy_new",
+            "label": "复制为新申请",
+            "style": "secondary",
+            "visible_roles": ["submitter"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：复制当前内容为新草稿单（原有兜底入口，保持可用）。"
+            }
+          }
+        ],
+        "anchors": [],
+        "preserve_history": true
+      },
+      {
+        "id": "editing",
+        "label": "编辑态（原单修改中）",
+        "description": "开放预算科目、采购事由（均必填）与采购明细数量编辑，单号与原提交人保持只读。",
+        "status": {
+          "code": "editing",
+          "label": "修改中",
+          "tone": "warning"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "info",
+          "title": "正在原单修改采购申请（PR-2026-0418）",
+          "text": "请修改预算科目、采购事由（必填）或采购明细数量，单号与原提交人不可更改；提交后将重算总金额并从直属主管审批重跑。",
+          "change_ids": ["R-02"]
+        },
+        "approval_flow": {
+          "anchor_id": "approval_flow",
+          "nodes": [
+            { "id": "node_1", "name": "直属主管审批", "owner": "陈默", "status": "approved", "time": "2026-04-18 10:15" },
+            { "id": "node_2", "name": "财务复核", "owner": "周明", "status": "rejected", "time": "2026-04-18 14:32" },
+            { "id": "node_3", "name": "采购总监终审", "owner": "韩雪", "status": "pending", "time": "" }
+          ]
+        },
+        "editable": true,
+        "editable_fields": ["budget_code", "reason"],
+        "editable_items": true,
+        "controls": [
+          {
+            "id": "btn_submit_resubmit",
+            "anchor_id": "btn_submit_resubmit",
+            "label": "提交重新审批",
+            "style": "primary",
+            "visible_roles": ["submitter"],
+            "change_ids": ["R-02", "R-03", "R-04"],
+            "action": {
+              "type": "submit_transition",
+              "target_scene_id": "resubmitted",
+              "change_id": "R-02",
+              "require_non_empty": ["budget_code", "reason"],
+              "preserve_history": true,
+              "append_history": {
+                "actor_from_role": true,
+                "node": "重新提交",
+                "action": "修改并重提",
+                "note_prefix": "修改后重新提交："
+              },
+              "toast": "已保存修改并重算总金额，单据状态变更为「待审批」，审批进度已从第 1 节点「直属主管审批」重新开始。"
+            }
+          },
+          {
+            "id": "btn_cancel_edit",
+            "anchor_id": "btn_cancel_edit",
+            "label": "取消编辑",
+            "style": "secondary",
+            "visible_roles": ["submitter"],
+            "change_ids": ["R-02"],
+            "action": {
+              "type": "cancel_edit",
+              "target_scene_id": "rejected_after"
+            }
+          },
+          {
+            "id": "btn_export",
+            "anchor_id": "btn_export",
+            "label": "导出单据",
+            "style": "secondary",
+            "visible_roles": ["submitter", "approver"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+            }
+          }
+        ],
+        "anchors": [],
+        "preserve_history": true
+      },
+      {
+        "id": "resubmitted",
+        "label": "重新提交后（待审批）",
+        "description": "单据进入待审批，总金额已重算，完整保留原 3 条历史记录并追加重提记录，从第 1 节点重跑。",
+        "status": {
+          "code": "pending_approval",
+          "label": "待审批",
+          "tone": "info"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "info",
+          "title": "单据已重新提交，等待直属主管审批",
+          "text": "最新修改已保存并重算总金额，原 3 条历史审批记录已完整保留，审批流程从第 1 节点「直属主管审批」重新开始。",
+          "change_ids": ["R-03"]
+        },
+        "approval_flow": {
+          "anchor_id": "approval_flow",
+          "nodes": [
+            { "id": "node_1", "name": "直属主管审批", "owner": "陈默", "status": "active", "time": "当前节点" },
+            { "id": "node_2", "name": "财务复核", "owner": "周明", "status": "pending", "time": "" },
+            { "id": "node_3", "name": "采购总监终审", "owner": "韩雪", "status": "pending", "time": "" }
+          ],
+          "change_ids": ["R-03"]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "controls": [
+          {
+            "id": "btn_export",
+            "anchor_id": "btn_export",
+            "label": "导出单据",
+            "style": "secondary",
+            "visible_roles": ["submitter", "approver"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+            }
+          },
+          {
+            "id": "btn_copy_new",
+            "anchor_id": "btn_copy_new",
+            "label": "复制为新申请",
+            "style": "secondary",
+            "visible_roles": ["submitter"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：复制当前内容为新草稿单（原有兜底入口，保持可用）。"
+            }
+          }
+        ],
+        "anchors": [
+          {
+            "anchor_id": "review_history",
+            "change_id": "R-04",
+            "label": "保留原 3 条历史审批记录并追加重提记录"
+          }
+        ],
+        "preserve_history": true
+      }
+    ]
+  },
+  "elapsed_seconds": 62
+}

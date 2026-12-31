@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rejection-resubmit",
+  "page_family": "b2b-detail-page",
+  "initial_view": "after",
+  "initial_role_id": "submitter",
+  "initial_scene_id": "rejected_after",
+  "scenes": [
+    {
+      "id": "rejected_after",
+      "label": "已驳回（可原单重提）",
+      "description": "变更后的已驳回详情页：仅原提交人可见「修改并重新提交」主按钮。",
+      "status": {
+        "code": "rejected",
+        "label": "已驳回",
+        "tone": "danger"
+      },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "warn",
+        "title": "单据已驳回 · 原提交人可直接修改重提",
+        "text": "受限例外生效：原提交人可点击右上角「修改并重新提交」在原单修订后重跑审批；非原提交人仍维持只读锁定。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "直属主管审批", "owner": "陈默", "status": "approved", "time": "2026-04-18 10:15" },
+          { "id": "node_2", "name": "财务复核", "owner": "周明", "status": "rejected", "time": "2026-04-18 14:32" },
+          { "id": "node_3", "name": "采购总监终审", "owner": "韩雪", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": false,
+      "editable_fields": [],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_export",
+          "anchor_id": "btn_export",
+          "label": "导出单据",
+          "style": "secondary",
+          "visible_roles": ["submitter", "approver"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+          }
+        },
+        {
+          "id": "btn_copy_new",
+          "anchor_id": "btn_copy_new",
+          "label": "复制为新申请",
+          "style": "secondary",
+          "visible_roles": ["submitter"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：复制当前内容为新草稿单（原有兜底入口保持不变）。"
+          }
+        },
+        {
+          "id": "btn_edit_resubmit",
+          "anchor_id": "btn_edit_resubmit",
+          "label": "修改并重新提交",
+          "style": "primary",
+          "visible_roles": ["submitter"],
+          "change_ids": ["R-01"],
+          "action": {
+            "type": "open_editor",
+            "target_scene_id": "editing",
+            "change_id": "R-01",
+            "toast": "已进入编辑态（R-01）：可修改预算科目、采购事由与明细数量，单号与历史记录锁定不变。"
+          }
+        }
+      ],
+      "preserve_history": true
+    },
+    {
+      "id": "editing",
+      "label": "编辑态（修订中）",
+      "description": "原提交人在原单据上编辑预算科目、采购事由与采购明细数量。",
+      "status": {
+        "code": "editing",
+        "label": "修改中（原单重提）",
+        "tone": "info"
+      },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "info",
+        "title": "正在原单修改 PR-2026-0418",
+        "text": "请结合财务驳回意见修订预算科目、采购事由或明细数量。提交后将保留全部历史审批意见，并从第 1 节点「直属主管审批」重新发起审批。"
+      },
+      "approval_flow": {
+        "nodes": [
+          { "id": "node_1", "name": "直属主管审批", "owner": "陈默", "status": "approved", "time": "2026-04-18 10:15" },
+          { "id": "node_2", "name": "财务复核", "owner": "周明", "status": "rejected", "time": "2026-04-18 14:32" },
+          { "id": "node_3", "name": "采购总监终审", "owner": "韩雪", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": true,
+      "editable_fields": ["budget_code", "reason"],
+      "editable_items": true,
+      "controls": [
+        {
+          "id": "btn_cancel_edit",
+          "anchor_id": "btn_cancel_edit",
+          "label": "取消修改",
+          "style": "secondary",
+          "visible_roles": ["submitter"],
+          "action": {
+            "type": "cancel_edit",
+            "target_scene_id": "rejected_after",
+            "toast": "已取消本次编辑，未保存的修改已丢弃。"
+          }
+        },
+        {
+          "id": "btn_submit_resubmit",
+          "anchor_id": "btn_submit_resubmit",
+          "label": "提交重新审批",
+          "style": "primary",
+          "visible_roles": ["submitter"],
+          "change_ids": ["R-02"],
+          "action": {
+            "type": "submit_transition",
+            "target_scene_id": "resubmitted",
+            "change_id": "R-02",
+            "require_non_empty": ["budget_code", "reason"],
+            "preserve_history": true,
+            "append_history": {
+              "actor": "林舟",
+              "node": "重新提交",
+              "action": "修改并重提",
+              "note_prefix": "已按驳回意见修订并重新提交："
+            },
+            "toast": "重新提交成功（R-02）：状态已变更为「待审批」，历史记录完整保留，并从第 1 节点「直属主管审批」重新开始。"
+          }
+        }
+      ],
+      "preserve_history": true
+    },
+    {
+      "id": "resubmitted",
+      "label": "待审批（从第 1 节点重跑）",
+      "description": "重新提交完成态：单号与历史记录保留，审批进度从第 1 节点重新启动。",
+      "status": {
+        "code": "pending_review",
+        "label": "待审批",
+        "tone": "info"
+      },
+      "banner": {
+        "anchor_id": "status_banner",
+        "tone": "success",
+        "title": "已重新提交审批 · 当前节点：直属主管审批",
+        "text": "本次修改已保存至原单据 PR-2026-0418，原有审批意见已完整保留，流程已从第 1 审批节点重新开始。"
+      },
+      "approval_flow": {
+        "change_ids": ["R-02"],
+        "nodes": [
+          { "id": "node_1", "name": "直属主管审批", "owner": "陈默", "status": "active", "time": "当前节点" },
+          { "id": "node_2", "name": "财务复核", "owner": "周明", "status": "pending", "time": "" },
+          { "id": "node_3", "name": "采购总监终审", "owner": "韩雪", "status": "pending", "time": "" }
+        ]
+      },
+      "editable": false,
+      "editable_fields": [],
+      "editable_items": false,
+      "controls": [
+        {
+          "id": "btn_export",
+          "anchor_id": "btn_export",
+          "label": "导出单据",
+          "style": "secondary",
+          "visible_roles": ["submitter", "approver"],
+          "action": {
+            "type": "simulated_notice",
+            "message": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+          }
+        }
+      ],
+      "preserve_history": true
+    }
+  ]
+}

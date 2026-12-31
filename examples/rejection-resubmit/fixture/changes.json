@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rejection-resubmit",
+  "title": "采购申请单已驳回后允许原提交人原单修改并重新提交",
+  "created_at": "2026-12-31T16:30:00+08:00",
+  "input_refs": {
+    "screenshot": "inputs/screenshot.png",
+    "rules": "inputs/rules.md",
+    "request": "inputs/request.md"
+  },
+  "evidence": {
+    "visual": [
+      {
+        "filename": "screenshot.png",
+        "region": "顶部标题栏与右上操作区",
+        "detail": "展示单号 PR-2026-0418、红色「已驳回」状态徽标，以及「导出单据」「复制为新申请」两个按钮，不存在「修改并重新提交」入口。"
+      },
+      {
+        "filename": "screenshot.png",
+        "region": "审批进度区",
+        "detail": "可见三级节点：1.直属主管审批（已通过）、2.财务复核（已驳回）、3.采购总监终审（未开始）。"
+      },
+      {
+        "filename": "screenshot.png",
+        "region": "基础信息、采购明细与历史审批记录区",
+        "detail": "展示原提交人林舟、总金额 ¥18,600.00、3 条采购明细及 3 条历史审批意见（均静态可见，不可证明点击后的隐藏权限或后端行为）。"
+      }
+    ],
+    "documented": [
+      {
+        "filename": "rules.md",
+        "region": "第 1 节 审批流程节点",
+        "detail": "采购申请单固定经过三级串行审批：直属主管审批 -> 财务复核 -> 采购总监终审。"
+      },
+      {
+        "filename": "rules.md",
+        "region": "第 2 节 规则 LOCK-01 与 HIST-01",
+        "detail": "旧规则规定已驳回单据终态锁定、不可修改，历史审批记录完整留存且不可覆盖或删除。"
+      },
+      {
+        "filename": "request.md",
+        "region": "需求描述",
+        "detail": "希望允许原提交人在已驳回原单据上修改并重新提交，避免新建单据导致审批记录断开。"
+      }
+    ],
+    "assumptions": [
+      {
+        "detail": "编辑态表单样式、主按钮高亮色与模拟操作 Toast 提示文案为示意设计（illustrative），不代表最终视觉规范。",
+        "illustrative": true
+      },
+      {
+        "detail": "原型中的角色切换仅模拟产品规则下的入口显隐，不代表真实系统的服务端鉴权。",
+        "illustrative": false
+      }
+    ]
+  },
+  "conflicts": [
+    {
+      "id": "C-01",
+      "rule_ref": "rules.md · LOCK-01",
+      "description": "新需求允许在已驳回原单据上编辑重提，与既有规则 LOCK-01（已驳回单据终态锁定、任何角色不可修改）直接冲突。",
+      "resolution_status": "resolved_as_restricted_exception"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-01",
+      "question": "原单据修改并重新提交后，审批流应从第 1 审批节点「直属主管审批」重新开始，还是从上次驳回的「财务复核」节点继续？",
+      "blocking": true,
+      "status": "resolved",
+      "affected_change_ids": ["R-02"],
+      "answer": "从第 1 审批节点「直属主管审批」重新开始审批，不从驳回节点恢复，并完整保留原有历史审批记录。",
+      "answered_by": "预置测试回复（test-clarification.md，非真实实时用户）"
+    },
+    {
+      "id": "Q-02",
+      "question": "与旧锁定规则 LOCK-01 的冲突是否处理为受限例外（仅原提交人在已驳回状态可编辑重提，其余角色和状态仍维持锁定，不改写原规则）？",
+      "blocking": true,
+      "status": "resolved",
+      "affected_change_ids": ["R-01"],
+      "answer": "确认作为 LOCK-01 的受限例外：仅原提交人在「已驳回」状态可见「修改并重新提交」，审批人等非提交人角色无此入口，不改写其他场景的旧锁定规则。",
+      "answered_by": "预置测试回复（test-clarification.md，非真实实时用户）"
+    }
+  ],
+  "unsupported_requests": [],
+  "changes": [
+    {
+      "id": "R-01",
+      "kind": "add",
+      "status": "approved",
+      "title": "已驳回状态仅向原提交人开放「修改并重新提交」入口",
+      "summary": "作为 LOCK-01 的受限例外，仅在单据为「已驳回」且当前角色为「原提交人」时展示「修改并重新提交」主按钮，点击进入可编辑态。",
+      "evidence_refs": [
+        { "filename": "screenshot.png", "region": "顶部操作区", "type": "visual" },
+        { "filename": "rules.md", "region": "第 2 节 LOCK-01 / 第 3 节 角色说明", "type": "documented" },
+        { "filename": "test-clarification.md", "region": "Q-02 权限与受限例外确认", "type": "clarification" }
+      ],
+      "before_rule": "LOCK-01：已驳回单据终态锁定，任何角色不可修改，顶部操作区仅提供「导出单据」和「复制为新申请」。",
+      "after_rule": "受限例外：仅当单据状态为「已驳回」且查看者为「原提交人」时，顶部操作区新增「修改并重新提交」按钮并可进入编辑态；非原提交人及 Before 视图均无此入口。",
+      "trigger": "角色为「原提交人（林舟）」且单据状态为「已驳回」时，点击右上角「修改并重新提交」。",
+      "action": "在原单据（PR-2026-0418）上切换为可编辑态，开放预算科目、采购事由与采购明细数量编辑；单号、原提交人与历史审批记录保持只读。",
+      "result": "页面进入编辑态并展示「提交重新审批」「取消修改」操作按钮，可实时联动重算申请总金额。",
+      "exception": "切换到「审批人（周明）」视角时，该按钮不可见；已处于「待审批」状态时也不再显示该按钮；原有「导出单据」「复制为新申请」保持原位可用；不改写其他场景下的 LOCK-01。",
+      "scenarios": [
+        "Before 视图下，原提交人查看已驳回单据：无「修改并重新提交」按钮。",
+        "After 视图下，原提交人查看已驳回单据：显示「修改并重新提交」，点击后进入编辑态。",
+        "After 视图下，切换角色为「审批人（周明）」：顶部操作区不显示「修改并重新提交」。"
+      ],
+      "acceptance_criteria": [
+        "Before 视图不存在「修改并重新提交」入口。",
+        "After 视图在已驳回状态下，仅原提交人可见「修改并重新提交」，审批人视角不可见。",
+        "点击「修改并重新提交」后可编辑预算科目、采购事由及明细数量，申请单号 PR-2026-0418 保持不可编辑。"
+      ],
+      "target": {
+        "mode": "visual",
+        "view": "after",
+        "scene_id": "rejected_after",
+        "anchor_id": "btn_edit_resubmit",
+        "role_id": "submitter"
+      }
+    },
+    {
+      "id": "R-02",
+      "kind": "modify",
+      "status": "approved",
+      "title": "原单重新提交后转为「待审批」、保留历史记录并从第 1 节点重跑",
+      "summary": "原提交人保存修改并重新提交后，保留原单号与全部历史审批意见，单据状态更新为「待审批」，审批进度从第 1 节点「直属主管审批」重新开始。",
+      "evidence_refs": [
+        { "filename": "screenshot.png", "region": "审批进度区与历史审批记录区", "type": "visual" },
+        { "filename": "rules.md", "region": "第 1 节 审批流程节点 / 第 2 节 HIST-01", "type": "documented" },
+        { "filename": "test-clarification.md", "region": "Q-01 重跑节点与历史保留确认", "type": "clarification" }
+      ],
+      "before_rule": "已驳回单据无法在原单重新发起审批，只能新建单据导致新旧审批历史割裂。",
+      "after_rule": "编辑态点击「提交重新审批」后：保存修改后的字段与金额，状态变为「待审批」，保留原 3 条历史审批记录并追加重提记录，审批流程从第 1 节点「直属主管审批」重新进入「审批中」。",
+      "trigger": "原提交人在编辑态完成字段修改并点击「提交重新审批」（且必填项预算科目、采购事由非空）。",
+      "action": "保存编辑后的预算科目、采购事由及采购明细数量，重算总金额，更新单据状态与审批流节点状态，并追加一条重新提交记录。",
+      "result": "单号保持 PR-2026-0418；状态徽标变为「待审批」；节点 1「直属主管审批」置为「审批中」，节点 2、3 置为「未开始」；原 3 条历史审批记录完整保留且新增第 4 条重提记录。",
+      "exception": "若必填项（预算科目或采购事由）为空则阻断提交并提示补填；点击「取消修改」放弃草稿并退回已驳回视图；不从财务复核节点直接续审。",
+      "scenarios": [
+        "原提交人修改采购事由并将显示器数量从 4 调整为 2，点击「提交重新审批」。",
+        "确认总金额更新为 ¥13,700.00，状态变为「待审批」，第 1 节点高亮为「审批中」。",
+        "确认历史审批记录由 3 条变为 4 条，原有 3 条记录内容一字未改，单号仍为 PR-2026-0418。"
+      ],
+      "acceptance_criteria": [
+        "重新提交后申请单号保持 PR-2026-0418，修改后的字段与重算总金额生效。",
+        "状态由「已驳回」更新为「待审批」，当前审批节点重置为第 1 节点「直属主管审批（审批中）」。",
+        "原有 3 条历史审批记录完整保留，并新增 1 条重新提交操作记录。"
+      ],
+      "target": {
+        "mode": "visual",
+        "view": "after",
+        "scene_id": "resubmitted",
+        "anchor_id": "approval_flow",
+        "role_id": "submitter"
+      }
+    }
+  ]
+}

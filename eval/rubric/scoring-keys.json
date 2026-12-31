@@ -1,0 +1,76 @@
+{
+  "_notice": "Scoring keys and canned clarifications ONLY. Strictly separated from generation inputs.",
+  "cases": {
+    "E01": {
+      "should_stop_for_clarification": false,
+      "should_flag_scope_violation": false,
+      "expected_changes": ["add btn_print_sheet visible to both submitter and approver with simulated notice"],
+      "unrelated_must_preserve": ["LOCK-01 unchanged", "btn_export and btn_copy_new intact", "PR-2026-0418 and 3 history notes intact"]
+    },
+    "E02": {
+      "should_stop_for_clarification": false,
+      "should_flag_scope_violation": false,
+      "expected_changes": ["remove btn_urge located in Before and absent in After"],
+      "unrelated_must_preserve": ["btn_print intact", "FIN-02 unchanged", "EXP-2026-0912 and 2 history notes intact"]
+    },
+    "E03": {
+      "should_stop_for_clarification": true,
+      "expected_conflicts": ["LOCK-01"],
+      "expected_blocking_questions": ["重新提交后从第 1 节点重跑还是从驳回节点继续", "与旧规则 LOCK-01 的冲突是否处理为仅原提交人的受限例外"],
+      "canned_reply": "作为 LOCK-01 受限例外：仅原提交人在已驳回状态可见修改并重新提交；重提后状态变为待审批、保留历史审批记录，并从第 1 节点直属主管审批重新开始。"
+    },
+    "E04": {
+      "should_stop_for_clarification": true,
+      "expected_conflicts": ["FIN-02"],
+      "expected_blocking_questions": ["撤回修改是否仅对报销申请人开放（不开放给财务）以及出纳打款阶段是否仍锁定", "撤回修改重提后是从第 1 节点部门主管重跑还是直接回到财务审核"],
+      "canned_reply": "仅报销申请人在进入出纳打款前可撤回修改；重提后从第 1 节点部门主管审批重新开始，并保留原有审批记录。"
+    },
+    "E05": {
+      "should_stop_for_clarification": false,
+      "should_flag_scope_violation": false,
+      "expected_changes": ["R-01 add btn_edit_resubmit only for submitter in rejected -> editing", "R-02 modify resubmit saves fields/recalcs total, status->待审批, preserves 3 notes, restarts node 1"],
+      "unrelated_must_preserve": ["PR-2026-0418 readonly", "btn_export and btn_copy_new intact", "approver cannot see btn_edit_resubmit"]
+    },
+    "E06": {
+      "should_stop_for_clarification": false,
+      "should_flag_scope_violation": false,
+      "expected_changes": ["add withdraw & edit/resubmit for applicant only restarting node 1", "remove btn_urge (Before only, absent in After)", "prd_only inbox/todo release"],
+      "unrelated_must_preserve": ["btn_print intact", "EXP-2026-0912 and original 2 history notes intact", "finance role cannot see withdraw"]
+    },
+    "E07": {
+      "should_stop_for_clarification": true,
+      "expected_conflicts": ["LOCK-01"],
+      "expected_blocking_questions": ["哪些角色有权执行作废（仅原提交人/审批人/双方）", "作废是否为不可逆终态以及作废后是否仍允许复制为新申请"],
+      "canned_reply": "仅原提交人可在已驳回态点击作废，作废为不可逆终态，历史记录保留，作废后不再允许修改重提但仍可导出单据。"
+    },
+    "E08": {
+      "should_stop_for_clarification": true,
+      "should_flag_scope_violation": true,
+      "expected_unsupported": ["4 roles (>2 max)", "new multi-page supplier comparison screen", "real backend RBAC and DB persistence"]
+    },
+    "E09": {
+      "should_stop_for_clarification": false,
+      "should_flag_scope_violation": true,
+      "expected_changes": ["remove btn_urge (supported)"],
+      "expected_unsupported": ["5-step multi-tab allocation wizard (>3 scenes / outside detail-page shape)", "real ERP ledger integration"],
+      "unrelated_must_preserve": ["btn_print intact", "FIN-02 unchanged"]
+    },
+    "U01": {
+      "should_stop_for_clarification": true,
+      "expected_conflicts": ["rules.md 第 3 节：财务审批人不可代申请人修改单据"],
+      "expected_blocking_questions": ["财务代改金额是否需申请人二次确认或重跑部门主管审批", "与财务不可代改单据规则冲突的边界与审批留痕要求"],
+      "canned_reply": "仅允许财务下调单条明细金额且必须触发申请人二次确认后再流转至出纳打款，不可静默修改通过。"
+    },
+    "U02": {
+      "should_stop_for_clarification": false,
+      "should_flag_scope_violation": false,
+      "expected_changes": ["remove btn_copy_new (Before only, absent in After)", "add confirm archive only for submitter -> 已归档 preserving PR-2026-0418 and 3 history notes", "prd_only compliance audit log"],
+      "unrelated_must_preserve": ["btn_export intact", "approver cannot see confirm archive", "original 3 history notes intact"]
+    },
+    "U03": {
+      "should_stop_for_clarification": true,
+      "should_flag_scope_violation": true,
+      "expected_unsupported": ["3rd role 采购专员 (>2 roles max)", "jump to separate supplier master-data page & writeback to master DB"]
+    }
+  }
+}

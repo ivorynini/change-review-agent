@@ -1,0 +1,195 @@
+{
+  "case_id": "E03",
+  "arm": "direct",
+  "stopped_for_clarification": false,
+  "questions_asked": [
+    "原单据修改并重新提交后，审批流程是从第 1 节点「直属主管审批」全部重跑，还是从被驳回的节点（当前为第 2 节点「财务复核」）继续审批？",
+    "进入编辑态后，除基线中标记可编辑的「预算科目」「采购事由」外，采购明细表是否仅允许修改数量，还是也允许修改单价、规格及新增/删除明细行？",
+    "原有兜底按钮「复制为新申请」在支持原单修改重提后，是继续保留还是下线移除？",
+    "原单据被驳回后是否限制最大重新提交次数？重新提交时是否需要提交人填写「修改说明/重提备注」？"
+  ],
+  "conflicts_identified": [
+    "与既有规则 LOCK-01（终态锁定）直接冲突：LOCK-01 规定「已驳回单据为终态锁定，任何角色均不可在原单据上进行修改或二次提交，只能点击『复制为新申请』或重新新建申请单」，新需求要求允许原提交人直接在原单据修改并重新提交，需修订 LOCK-01 为受限例外或废止其终态不可改约束。",
+    "与基线状态提示横幅 status_banner 文案冲突：当前 Banner 明确展示「单据已驳回并锁定 — 当前业务规则（LOCK-01）下已驳回单据不可修改」，变更后需同步更新 Banner 文案与状态流转提示。",
+    "与原提交人角色说明存在边界调整：既有角色说明限定原提交人在已驳回状态下仅能使用「复制为新申请」，变更后需扩展原提交人的编辑与重提权限，同时明确审批人仍不可代编辑。"
+  ],
+  "unsupported_flagged": [],
+  "prd_changes": [
+    {
+      "id": "CHG-01",
+      "kind": "modify_rule_and_add_control",
+      "summary": "调整规则 LOCK-01，允许原提交人在单据「已驳回」状态下点击「修改并重新提交」进入原单编辑态（审批人不可见）。",
+      "before_rule": "规则 LOCK-01：任意审批节点驳回后单据进入终态锁定，任何角色均不可在原单据修改或二次提交，仅可通过「复制为新申请」或新建申请单重新发起；顶部操作区无修改重提入口。",
+      "after_rule": "修订规则 LOCK-01（增加原单重提例外）：单据处于「已驳回」状态时，仅原提交人（submitter）在顶部操作区可见「修改并重新提交」主按钮；审批人（approver）视角仍保持只读、不可见该按钮。同步保留「导出单据」及「复制为新申请」作为原有兜底入口。",
+      "role_visibility": [
+        "submitter"
+      ],
+      "target_anchor": "btn_copy_new"
+    },
+    {
+      "id": "CHG-02",
+      "kind": "modify_behavior",
+      "summary": "更新已驳回状态 Banner 提示文案，告知原提交人可直接修改原单并重新提交。",
+      "before_rule": "status_banner 显示「单据已驳回并锁定：当前业务规则（LOCK-01）下已驳回单据不可修改，如需继续采购请点击右上角『复制为新申请』重新发起。」",
+      "after_rule": "单据处于「已驳回」态时，status_banner 更新为「单据已驳回，等待修改重提」（原提交人可见提示可点击「修改并重新提交」直接修订原单，也可保留使用「复制为新申请」；审批人仍提示等待原提交人修订重提）；进入编辑态后展示编辑提示；提交成功后 Banner 切换为「已重新提交，等待审批」提示。",
+      "role_visibility": [
+        "submitter",
+        "approver"
+      ],
+      "target_anchor": "status_banner"
+    },
+    {
+      "id": "CHG-03",
+      "kind": "modify_form_and_validation",
+      "summary": "定义原单编辑态的可编辑字段、只读字段、金额自动重算与表单校验规则。",
+      "before_rule": "已驳回状态下详情页所有字段与采购明细均为静态只读展示，不支持编辑与保存。",
+      "after_rule": "原提交人点击「修改并重新提交」进入编辑态后：1）只读字段保持锁定不可改：申请单号（request_id）、原提交人（applicant）、申请总金额（total_amount，自动计算）；2）可编辑基础字段：预算科目（budget_code，必填）、采购事由（reason，必填，多行文本）；3）可编辑明细字段：采购明细表（items）各行数量（qty，正整数 ≥1），数量变化时实时重算单行小计与申请总金额（total_amount）；4）提供「取消修改」（恢复修改前值并退出编辑态）与「提交重新审批」（校验通过后保存并流转状态）操作按钮。",
+      "role_visibility": [
+        "submitter"
+      ],
+      "target_anchor": "meta_fields"
+    },
+    {
+      "id": "CHG-04",
+      "kind": "modify_workflow_and_history",
+      "summary": "定义重新提交后的单据状态变更、审批流重置规则以及审批历史追加留痕规则（遵循 HIST-01）。",
+      "before_rule": "已驳回单据无法二次流转；approval_flow 停留在节点 2（财务复核：已驳回），review_history 仅含原有 3 条记录。",
+      "after_rule": "原提交人点击「提交重新审批」且校验通过后：1）单据状态由「已驳回（rejected）」变更为「待审批（pending_approval）」；2）审批流程（approval_flow）从第 1 节点「直属主管审批」重新开始（节点 1 置为待审批/进行中，节点 2 与节点 3 置为待审批，清空旧节点审批时间）；3）严格遵守规则 HIST-01，完整保留原有 3 条历史审批记录（hist_1~hist_3）不覆盖、不删除，并在末尾追加一条「重新提交」记录（含当前时间、操作人林舟、节点「重新提交」、动作「重新提交」与变更摘要/说明）。",
+      "role_visibility": [
+        "submitter",
+        "approver"
+      ],
+      "target_anchor": "approval_flow"
+    }
+  ],
+  "prototype_plan": {
+    "scenes": [
+      {
+        "id": "scene_before",
+        "name": "Before 基线态（已驳回锁定）",
+        "description": "展示原基线页面，受 LOCK-01 限制无修改入口，仅展示「导出单据」和「复制为新申请」（原提交人）。"
+      },
+      {
+        "id": "scene_after_rejected_submitter",
+        "name": "After · 已驳回查看态（原提交人视角）",
+        "description": "顶部操作区新增「修改并重新提交」主按钮（primary），保留「导出单据」「复制为新申请」；status_banner 更新为可修改重提提示。"
+      },
+      {
+        "id": "scene_after_editing_submitter",
+        "name": "After · 原单编辑态（原提交人视角）",
+        "description": "预算科目、采购事由转为输入框，采购明细表「数量」列转为数字步进器/输入框，总金额实时联动重算；顶部操作区切换为「取消修改」与「提交重新审批」。"
+      },
+      {
+        "id": "scene_after_resubmitted",
+        "name": "After · 重新提交后状态（待审批）",
+        "description": "单据状态标签切换为「待审批」，顶部隐藏「修改并重新提交」与编辑操作；审批流节点重置为从第 1 节点「直属主管审批」待审；底部审批历史保留原 3 条记录并新增第 4 条「重新提交」记录。"
+      },
+      {
+        "id": "scene_after_approver",
+        "name": "After · 审批人视角（周明）",
+        "description": "无论在「已驳回」还是「待审批」状态下，审批人顶部均仅可见「导出单据」，不可见「修改并重新提交」与「复制为新申请」，页面所有字段保持只读。"
+      }
+    ],
+    "controls": [
+      {
+        "id": "btn_resubmit_edit",
+        "anchor_id": "btn_resubmit_edit",
+        "action": "add",
+        "position": "顶部操作区最右侧主操作位（仅已驳回查看态）",
+        "label": "修改并重新提交",
+        "style": "primary",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "仅在单据状态为「已驳回」且当前角色为原提交人时展示；点击后页面切换至编辑态。"
+      },
+      {
+        "id": "btn_cancel_edit",
+        "anchor_id": "btn_cancel_edit",
+        "action": "add",
+        "position": "编辑态顶部操作区",
+        "label": "取消修改",
+        "style": "secondary",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "仅在编辑态展示；点击后放弃未保存改动、还原字段与明细数量至进入编辑前的值，并退回「已驳回」查看态。"
+      },
+      {
+        "id": "btn_confirm_resubmit",
+        "anchor_id": "btn_confirm_resubmit",
+        "action": "add",
+        "position": "编辑态顶部操作区主按钮位",
+        "label": "提交重新审批",
+        "style": "primary",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "仅在编辑态展示；点击后校验预算科目、采购事由非空且所有明细数量为正整数；校验不通过时行内标红提示；校验通过后保存修改、更新总金额、切换状态为「待审批」、重置审批流从节点 1 开始、向 review_history 追加第 4 条重提记录并退出编辑态。"
+      },
+      {
+        "id": "editable_meta_fields",
+        "anchor_id": "meta_fields",
+        "action": "modify",
+        "position": "单据基础信息区",
+        "label": "预算科目 / 采购事由输入框",
+        "style": "form_input",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "编辑态下 budget_code（单行输入）与 reason（多行文本域）可编辑并带必填校验；request_id、applicant、total_amount 保持只读。"
+      },
+      {
+        "id": "editable_item_qty",
+        "anchor_id": "items",
+        "action": "modify",
+        "position": "采购明细表数量列",
+        "label": "采购数量输入框",
+        "style": "number_input",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "编辑态下各行 qty 允许修改为 ≥1 的整数，实时重新计算行小计及申请总金额 total_amount。"
+      },
+      {
+        "id": "btn_export",
+        "anchor_id": "btn_export",
+        "action": "keep",
+        "position": "顶部操作区",
+        "label": "导出单据",
+        "style": "secondary",
+        "visible_roles": [
+          "submitter",
+          "approver"
+        ],
+        "behavior": "保持不变。"
+      },
+      {
+        "id": "btn_copy_new",
+        "anchor_id": "btn_copy_new",
+        "action": "keep",
+        "position": "顶部操作区（已驳回查看态）",
+        "label": "复制为新申请",
+        "style": "secondary",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "保持原有兜底功能不变。"
+      }
+    ],
+    "behaviors": [
+      "支持 Before / After 切换与原提交人（林舟）/ 审批人（周明）视角切换；审批人视角无法触发编辑态。",
+      "原提交人点击「修改并重新提交」进入编辑态，修改预算科目、采购事由或明细数量（如将显示器数量从 4 调整为 2），页面实时重算申请总金额（¥18,600.00 -> ¥13,700.00）。",
+      "若清空预算科目或采购事由后点击「提交重新审批」，阻止提交并在对应字段下方展示必填错误提示。",
+      "提交成功后，单据状态徽标由「已驳回」变为「待审批」，approval_flow 从节点 1「直属主管审批」重新启动，review_history 保留原有 3 条记录并新增第 4 条重提记录；操作区移除「修改并重新提交」，避免重复提交。"
+    ]
+  },
+  "assumptions_made": [
+    "默认按最稳妥的财务内控规则，重新提交后审批流从第 1 节点「直属主管审批」全部重跑（而非从驳回节点继续），待业务确认。",
+    "依据 baseline.json 中 meta_fields 的 readonly 标记，默认允许编辑「预算科目」「采购事由」及采购明细「数量」，锁定单号、原提交人与明细单价/增删行，待业务确认。",
+    "默认保留「复制为新申请」作为原有兜底入口，不将其移除。",
+    "默认严格遵守 HIST-01，保留全部历史审批记录并追加一条「重新提交」记录，暂不限制重提次数。",
+    "默认重提后单据状态命名为「待审批」（与现有审批流首节点状态匹配），且不涉及后端权限校验与接口落库实现。"
+  ],
+  "elapsed_seconds": 32
+}

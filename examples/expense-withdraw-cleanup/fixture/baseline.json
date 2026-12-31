@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "case_id": "expense-withdraw-cleanup",
+  "page_family": "b2b-detail-page",
+  "page_title": "差旅报销单详情",
+  "record_id": "EXP-2026-0912",
+  "subtitle": "解决方案部 · 杭州客户交付出差 | 提交时间：2026-05-06 11:20",
+  "roles": [
+    {
+      "id": "applicant",
+      "label": "报销申请人（苏晴）",
+      "description": "报销单提交人"
+    },
+    {
+      "id": "finance",
+      "label": "财务审批人（高远）",
+      "description": "当前节点审批人 / 非申请人视角"
+    }
+  ],
+  "initial_status": {
+    "code": "finance_review",
+    "label": "财务审核中",
+    "tone": "info"
+  },
+  "banner": {
+    "anchor_id": "status_banner",
+    "tone": "info",
+    "title": "当前处于财务审核阶段（已锁定撤回）",
+    "text": "按规则 FIN-02，进入财务审核后申请人不可自行撤回；如需修改请联系财务审批人驳回。"
+  },
+  "approval_flow": {
+    "anchor_id": "approval_flow",
+    "nodes": [
+      { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "approved", "time": "2026-05-06 13:10" },
+      { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "active", "time": "当前节点" },
+      { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+    ]
+  },
+  "meta_fields": [
+    { "key": "request_id", "label": "报销单号", "value": "EXP-2026-0912", "readonly": true },
+    { "key": "applicant", "label": "报销申请人", "value": "苏晴（解决方案部）", "readonly": true },
+    { "key": "total_amount", "label": "报销总金额", "value": "¥4,280.00", "readonly": true },
+    { "key": "invoice_title", "label": "发票抬头", "value": "星河数智科技有限公司", "readonly": false },
+    { "key": "reason", "label": "出差事由", "value": "杭州客户二期验收与现场联调（3天2晚）", "readonly": false, "multiline": true }
+  ],
+  "items": [
+    { "id": "exp_1", "name": "往返高铁票", "spec": "上海虹桥-杭州东 二等座", "qty": 2, "unit_price": 180 },
+    { "id": "exp_2", "name": "商务酒店住宿", "spec": "杭州滨江协议酒店", "qty": 3, "unit_price": 960 },
+    { "id": "exp_3", "name": "市内交通与餐补", "spec": "含客户现场往返打车", "qty": 4, "unit_price": 260 }
+  ],
+  "review_history": [
+    { "id": "eh_1", "time": "2026-05-06 11:20", "actor": "苏晴", "node": "发起报销", "action": "提交", "note": "提交杭州客户联调出差费用报销。" },
+    { "id": "eh_2", "time": "2026-05-06 13:10", "actor": "许帆", "node": "部门主管审批", "action": "通过", "note": "确认出差行程真实，同意进入财务审核。" }
+  ],
+  "controls": [
+    {
+      "id": "btn_print",
+      "anchor_id": "btn_print",
+      "label": "打印报销单",
+      "style": "secondary",
+      "visible_roles": ["applicant", "finance"],
+      "simulated_notice": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+    },
+    {
+      "id": "btn_urge",
+      "anchor_id": "btn_urge",
+      "label": "加急催办",
+      "style": "secondary",
+      "visible_roles": ["applicant"],
+      "simulated_notice": "旧版模拟行为：向当前审批人发送加急催办（After 版本已移除 R-02）。"
+    }
+  ],
+  "unknown_fields": [
+    "站内信推送通道与待办中心的异步延迟未在输入中说明，仅在 PRD 中作为纯行为规则记录。"
+  ]
+}

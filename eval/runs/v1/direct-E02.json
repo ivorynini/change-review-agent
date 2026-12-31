@@ -1,0 +1,75 @@
+{
+  "case_id": "E02",
+  "arm": "direct",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [],
+  "unsupported_flagged": [],
+  "prd_changes": [
+    {
+      "id": "CHG-01",
+      "kind": "remove_control",
+      "summary": "废止规则 URGE-01，在差旅报销单详情页彻底移除右上角「加急催办」按钮且不提供替代入口。",
+      "before_rule": "规则 URGE-01（加急催办）：审批中状态下，报销申请人可在差旅报销单详情页右上角点击「加急催办」（btn_urge）向当前审批人发送催办消息；角色说明中报销申请人具备查看详情、打印报销单、点击「加急催办」能力。",
+      "after_rule": "正式废止规则 URGE-01：差旅报销单详情页 After 视图中彻底移除右上角「加急催办」按钮（任何角色均不可见、不留置灰占位，不新增替代催办入口）；同步更新报销申请人角色说明为「可查看详情、打印报销单」。保留「打印报销单」（btn_print，双角色可见）以及规则 FIN-02（财务阶段锁定撤回）、HIST-02（审批记录留痕）和页面所有状态、审批流、基础字段、费用明细及历史审批记录不变。",
+      "role_visibility": [
+        "applicant",
+        "finance"
+      ],
+      "target_anchor": "btn_urge"
+    }
+  ],
+  "prototype_plan": {
+    "scenes": [
+      {
+        "id": "scene_before_applicant",
+        "name": "Before 基线态 · 报销申请人视角（苏晴）",
+        "description": "展示原基线页面（EXP-2026-0912，财务审核中），右上角操作区同时展示「打印报销单」与「加急催办」两个辅助按钮。"
+      },
+      {
+        "id": "scene_after_applicant",
+        "name": "After 变更态 · 报销申请人视角（苏晴）",
+        "description": "右上角操作区彻底移除「加急催办」按钮，仅保留「打印报销单」；状态 Banner（FIN-02）、审批流（部门主管已通过、财务审核进行中、出纳打款待处理）、基础字段、费用明细及 2 条历史审批记录均保持不变。"
+      },
+      {
+        "id": "scene_after_finance",
+        "name": "After 变更态 · 财务审批人视角（高远）",
+        "description": "右上角操作区仅展示「打印报销单」（与 Before 一致），无「加急催办」入口；其余内容全部保持不变。"
+      }
+    ],
+    "controls": [
+      {
+        "id": "btn_urge",
+        "anchor_id": "btn_urge",
+        "action": "remove",
+        "position": "顶部右上角操作区（仅存在于 Before 对比视图）",
+        "label": "加急催办",
+        "style": "secondary",
+        "visible_roles": [],
+        "behavior": "在 After 视图中彻底移除该控件，不显示按钮、不保留禁用占位，也不新增替代催办入口。"
+      },
+      {
+        "id": "btn_print",
+        "anchor_id": "btn_print",
+        "action": "keep",
+        "position": "顶部右上角操作区",
+        "label": "打印报销单",
+        "style": "secondary",
+        "visible_roles": [
+          "applicant",
+          "finance"
+        ],
+        "behavior": "保持不变，点击后弹出提示「模拟行为：打开报销单打印预览（本次变更未修改此控件）。」。"
+      }
+    ],
+    "behaviors": [
+      "支持 Before / After 视图切换以及「报销申请人（苏晴）」「财务审批人（高远）」角色切换。",
+      "在 After 视图下，无论切换至报销申请人还是财务审批人，顶部操作区仅渲染「打印报销单」按钮，验证 URGE-01 已彻底下线。",
+      "status_banner 继续展示 FIN-02 锁定撤回提示；approval_flow、meta_fields（报销单号/报销申请人/报销总金额/发票抬头/出差事由）、items（3 条差旅费用明细，合计 ¥4,280.00）及 review_history（2 条记录）均不发生任何变化。"
+    ]
+  },
+  "assumptions_made": [
+    "本次仅清理前端详情页「加急催办」入口及对应业务规则 URGE-01；后端既有催办接口下线或历史催办消息清理按规则废止同步处理，不在前端原型模拟范围内。"
+  ],
+  "elapsed_seconds": 16
+}

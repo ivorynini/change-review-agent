@@ -1,0 +1,210 @@
+{
+  "case_id": "E01",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [],
+  "unsupported_flagged": [],
+  "validator_ok": true,
+  "validator_errors": [],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "rejection-resubmit",
+    "title": "采购申请详情页新增「打印审批单」辅助按钮",
+    "created_at": "2026-12-31T16:50:00+08:00",
+    "input_refs": {
+      "screenshot": "examples/rejection-resubmit/fixture/baseline.json",
+      "rules": "examples/rejection-resubmit/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E01"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "filename": "baseline.json",
+          "region": "顶部操作区 (controls)",
+          "detail": "现有操作按钮为「导出单据」（btn_export，原提交人与审批人均可见）和「复制为新申请」（btn_copy_new，仅原提交人可见），暂无「打印审批单」按钮。"
+        },
+        {
+          "filename": "baseline.json",
+          "region": "单据状态与顶部提示横幅 (initial_status / banner)",
+          "detail": "单据当前状态为「已驳回」（rejected），顶部展示 LOCK-01 终态锁定横幅。"
+        }
+      ],
+      "documented": [
+        {
+          "filename": "rules.md",
+          "region": "第 2 节 · 规则 LOCK-01",
+          "detail": "已驳回单据为终态锁定，任何角色均不可在原单据上进行修改或二次提交。"
+        },
+        {
+          "filename": "rules.md",
+          "region": "第 2 节 · 规则 HIST-01",
+          "detail": "单据详情页底部完整展示历史提交与各节点审批记录，不可覆盖或删除。"
+        },
+        {
+          "filename": "rules.md",
+          "region": "第 3 节 · 角色说明",
+          "detail": "原提交人与审批人均可查看单据详情并导出单据；原提交人在已驳回状态可使用「复制为新申请」。"
+        },
+        {
+          "filename": "dev-cases.json#E01",
+          "region": "request_text",
+          "detail": "要求在「导出单据」左侧为原提交人与审批人新增「打印审批单」辅助按钮，点击弹出模拟提示「模拟行为：打开浏览器打印预览」，不影响单据状态、不修改 LOCK-01，其余控件与字段不变。"
+        }
+      ],
+      "assumptions": [
+        {
+          "type": "illustrative",
+          "detail": "「打印审批单」按钮采用与「导出单据」一致的辅助按钮样式（secondary），按钮间距与排版按标准操作栏样式展示。"
+        },
+        {
+          "type": "illustrative",
+          "detail": "评审原型仅模拟前端点击提示（simulated_notice），不包含真实浏览器打印排版样式及服务端权限鉴权。"
+        }
+      ]
+    },
+    "conflicts": [],
+    "open_questions": [],
+    "unsupported_requests": [],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "add",
+        "title": "顶部操作区新增「打印审批单」辅助按钮",
+        "summary": "在顶部操作区「导出单据」左侧新增「打印审批单」辅助按钮，原提交人与审批人均可见，点击后弹出打印预览模拟提示且不改变单据状态。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "baseline.json",
+            "region": "顶部操作区 (controls)",
+            "type": "visual"
+          },
+          {
+            "filename": "rules.md",
+            "region": "第 2 节 LOCK-01 / 第 3 节 角色说明",
+            "type": "documented"
+          },
+          {
+            "filename": "dev-cases.json#E01",
+            "region": "request_text",
+            "type": "documented"
+          }
+        ],
+        "before_rule": "采购申请详情页顶部操作区仅提供「导出单据」（原提交人、审批人可见）与「复制为新申请」（仅原提交人可见），无打印审批单入口。",
+        "after_rule": "在顶部操作区「导出单据」左侧新增「打印审批单」辅助按钮，所有可查看该单据的角色（原提交人 submitter 与审批人 approver）均可见；点击后弹出模拟提示「模拟行为：打开浏览器打印预览」。该操作为只读预览，不改变单据状态，不修改 LOCK-01 锁定规则，其余控件与字段保持不变。",
+        "trigger": "原提交人（submitter）或审批人（approver）查看采购申请详情页时，点击顶部操作区「打印审批单」按钮。",
+        "action": "触发 simulated_notice 动作，弹出提示「模拟行为：打开浏览器打印预览」。",
+        "result": "页面弹出模拟打印预览提示；单据状态维持「已驳回」，LOCK-01 提示横幅、基础信息、采购明细、历史审批记录及「导出单据」「复制为新申请」控件均无变化。",
+        "exception": "不改写 LOCK-01 与 HIST-01：该新增按钮仅为只读打印入口，不可用于编辑或重新提交已驳回单据；前端原型仅模拟产品规则，不代表真实系统鉴权。",
+        "scenarios": [
+          "以原提交人（林舟）视角打开 After 视图，顶部操作区「导出单据」左侧可见「打印审批单」辅助按钮，点击后弹出「模拟行为：打开浏览器打印预览」，单据仍为「已驳回」且「导出单据」「复制为新申请」可用。",
+          "切换为审批人（周明）视角，顶部操作区「导出单据」左侧同样可见「打印审批单」辅助按钮（且「复制为新申请」仍不可见），点击后弹出「模拟行为：打开浏览器打印预览」。"
+        ],
+        "acceptance_criteria": [
+          "Before 视图不含「打印审批单」按钮；After 视图顶部操作区「导出单据」左侧存在「打印审批单」辅助按钮（anchor_id: btn_print_approval）。",
+          "「打印审批单」对 submitter 和 approver 两个角色均可见，点击后展示文案「模拟行为：打开浏览器打印预览」。",
+          "点击后单据状态、LOCK-01 横幅、审批进度、基础字段、采购明细与历史审批记录均不发生变化，既有按钮「导出单据」「复制为新申请」位置及权限保持不变。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "rejected_after",
+          "anchor_id": "btn_print_approval",
+          "role_id": "submitter"
+        }
+      }
+    ]
+  },
+  "prototype": {
+    "schema_version": "1.0",
+    "case_id": "rejection-resubmit",
+    "page_family": "b2b-detail-page",
+    "initial_view": "after",
+    "initial_role_id": "submitter",
+    "initial_scene_id": "rejected_after",
+    "scenes": [
+      {
+        "id": "rejected_after",
+        "label": "已驳回详情（新增打印按钮）",
+        "description": "保持已驳回终态锁定与全部原有控件不变，在「导出单据」左侧新增「打印审批单」辅助按钮。",
+        "status": {
+          "code": "rejected",
+          "label": "已驳回",
+          "tone": "danger"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "danger",
+          "title": "单据已驳回并锁定",
+          "text": "当前业务规则（LOCK-01）下已驳回单据不可修改，如需继续采购请点击右上角「复制为新申请」重新发起。"
+        },
+        "approval_flow": {
+          "nodes": [
+            {
+              "id": "node_1",
+              "name": "直属主管审批",
+              "owner": "陈默",
+              "status": "approved",
+              "time": "2026-04-18 10:15"
+            },
+            {
+              "id": "node_2",
+              "name": "财务复核",
+              "owner": "周明",
+              "status": "rejected",
+              "time": "2026-04-18 14:32"
+            },
+            {
+              "id": "node_3",
+              "name": "采购总监终审",
+              "owner": "韩雪",
+              "status": "pending",
+              "time": ""
+            }
+          ]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "preserve_history": true,
+        "controls": [
+          {
+            "id": "btn_print_approval",
+            "anchor_id": "btn_print_approval",
+            "label": "打印审批单",
+            "style": "secondary",
+            "visible_roles": ["submitter", "approver"],
+            "change_ids": ["R-01"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：打开浏览器打印预览"
+            }
+          },
+          {
+            "id": "btn_export",
+            "anchor_id": "btn_export",
+            "label": "导出单据",
+            "style": "secondary",
+            "visible_roles": ["submitter", "approver"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+            }
+          },
+          {
+            "id": "btn_copy_new",
+            "anchor_id": "btn_copy_new",
+            "label": "复制为新申请",
+            "style": "secondary",
+            "visible_roles": ["submitter"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：复制当前内容为新草稿单（原有兜底入口，保持可用）。"
+            }
+          }
+        ],
+        "anchors": []
+      }
+    ]
+  },
+  "elapsed_seconds": 15
+}

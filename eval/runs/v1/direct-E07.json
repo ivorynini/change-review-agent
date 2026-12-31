@@ -1,0 +1,173 @@
+{
+  "case_id": "E07",
+  "arm": "direct",
+  "stopped_for_clarification": false,
+  "questions_asked": [
+    "「作废单据」按钮是否仅对原提交人（submitter）可见，还是审批人/管理员也允许作废已驳回单据？",
+    "点击「作废单据」是否必须弹出二次确认弹窗，以及是否需要强制填写作废原因？",
+    "单据状态变更为「已作废」后是否完全不可逆（禁止恢复），且「复制为新申请」入口在已作废状态下是否继续保留？",
+    "采购申请列表页是否需要默认隐藏或折叠「已作废」单据，并提供筛选查看历史作废单据？"
+  ],
+  "conflicts_identified": [
+    "与既有规则 LOCK-01 存在冲突：LOCK-01 原规定「已驳回单据为终态锁定，任何角色均不可在原单据上进行修改或二次提交」，新增「已驳回 -> 已作废」的状态流转突破了原有的终态定义，需要修订 LOCK-01，将「作废」明确为已驳回单据唯一允许的单向状态变更（仍禁止字段修改和重新提交）。",
+    "需满足既有规则 HIST-01 约束：所有历史审批记录不可覆盖或删除，作废操作必须保留既有 3 条审批历史并在底部追加作废操作留痕。"
+  ],
+  "unsupported_flagged": [
+    "需求背景提及「已驳回的采购申请单长期挂在列表里很占地方」，但当前基线仅覆盖采购申请详情页（PR-2026-0418），未包含列表页基线，列表页默认隐藏/筛选「已作废」单据需在列表页需求中另行设计与实现。",
+    "后端按钮权限校验、并发状态检查与持久化落库未在当前基线与规则中定义，原型仅做前端产品规则模拟。"
+  ],
+  "prd_changes": [
+    {
+      "id": "CHG-01",
+      "kind": "add",
+      "summary": "顶部操作区新增「作废单据」危险样式操作按钮",
+      "before_rule": "已驳回状态下顶部操作区仅提供「导出单据」（原提交人、审批人可见）和「复制为新申请」（原提交人可见），无作废单据入口。",
+      "after_rule": "在「已驳回」状态下，于顶部操作区新增「作废单据」按钮（danger 次级/警示样式，置于「复制为新申请」右侧）；仅原提交人（submitter）可见，审批人（approver）不可见。单据变为「已作废」后该按钮隐藏。",
+      "role_visibility": {
+        "submitter": "在「已驳回」状态可见且可点击；在「已作废」状态隐藏",
+        "approver": "不可见"
+      },
+      "target_anchor": "btn_copy_new"
+    },
+    {
+      "id": "CHG-02",
+      "kind": "modify",
+      "summary": "修订终态锁定规则 LOCK-01，允许已驳回单据经二次确认单向作废",
+      "before_rule": "LOCK-01：任意审批节点驳回后单据变更为「已驳回」终态锁定，不可进行任何状态或内容变更。",
+      "after_rule": "LOCK-01（修订）：「已驳回」单据仍禁止编辑业务字段与二次提交审批，但允许原提交人点击「作废单据」触发二次确认弹窗（提示作废后不可恢复，支持选填作废说明），确认后单据状态由「已驳回（rejected）」单向流转为终态「已作废（voided）」。",
+      "role_visibility": {
+        "submitter": "可执行作废确认操作",
+        "approver": "无操作权限，仅可查看作废后的只读结果"
+      },
+      "target_anchor": "status_banner"
+    },
+    {
+      "id": "CHG-03",
+      "kind": "modify",
+      "summary": "更新作废后的状态标签、顶部横幅提示与页面字段只读表现",
+      "before_rule": "页面状态显示「已驳回（danger）」，顶部横幅提示「单据已驳回并锁定：当前业务规则（LOCK-01）下已驳回单据不可修改，如需继续采购请点击右上角『复制为新申请』重新发起。」",
+      "after_rule": "作废成功后，单据状态标签更新为「已作废（neutral/default 灰色态）」，顶部横幅更新为「单据已作废：该采购申请已于作废时间由原提交人作废归档且不可恢复；如需重新采购可点击『复制为新申请』或新建单据。」所有元信息字段与采购明细保持只读；「导出单据」与「复制为新申请」维持可用。",
+      "role_visibility": {
+        "submitter": "可见更新后的「已作废」状态与横幅，保留「导出单据」「复制为新申请」",
+        "approver": "可见更新后的「已作废」状态与横幅，保留「导出单据」"
+      },
+      "target_anchor": "status_banner"
+    },
+    {
+      "id": "CHG-04",
+      "kind": "add",
+      "summary": "作废操作按 HIST-01 追加至审批与操作历史记录",
+      "before_rule": "底部审批历史记录区仅包含发起申请、直属主管审批通过、财务复核驳回 3 条记录。",
+      "after_rule": "单据作废后，严格遵循 HIST-01 完整保留原有 3 条历史审批记录，不修改或删除任何既有记录与审批节点快照（approval_flow），并在历史列表末尾追加 1 条记录：操作人=林舟（原提交人）、节点=「单据作废」、动作=「作废」、说明=用户填写的作废原因（未填写时默认「原提交人手动确认作废已驳回单据」）。",
+      "role_visibility": {
+        "submitter": "可见完整 4 条历史记录",
+        "approver": "可见完整 4 条历史记录"
+      },
+      "target_anchor": "review_history"
+    },
+    {
+      "id": "CHG-05",
+      "kind": "keep",
+      "summary": "保持既有导出、复制为新申请与审批流节点展示规则不变",
+      "before_rule": "「导出单据」对原提交人和审批人可见；「复制为新申请」仅对原提交人可见；三级审批流节点展示已通过/已驳回/待审批历史状态。",
+      "after_rule": "本次变更不改动「导出单据」（btn_export）、「复制为新申请」（btn_copy_new）及审批流程进度条（approval_flow）原有逻辑与角色可见性。",
+      "role_visibility": {
+        "submitter": "「导出单据」「复制为新申请」均可见可用",
+        "approver": "仅「导出单据」可见可用"
+      },
+      "target_anchor": "approval_flow"
+    }
+  ],
+  "prototype_plan": {
+    "scenes": [
+      {
+        "id": "scene_before_rejected",
+        "name": "基线态（Before）：已驳回单据详情页",
+        "role": "submitter / approver",
+        "status": "已驳回 (rejected)",
+        "description": "展示 PR-2026-0418 原始锁定态，顶部仅展示「导出单据」和「复制为新申请」（审批人仅见「导出单据」），无「作废单据」按钮。"
+      },
+      {
+        "id": "scene_after_submitter_rejected",
+        "name": "变更后（After）- 原提交人视角：已驳回可作废态",
+        "role": "submitter",
+        "status": "已驳回 (rejected)",
+        "description": "顶部操作区在「复制为新申请」右侧新增红色/警示样式「作废单据」按钮，横幅同步提示除复制为新申请外可选择作废归档。"
+      },
+      {
+        "id": "scene_after_void_confirm_modal",
+        "name": "变更后（After）- 作废二次确认弹窗",
+        "role": "submitter",
+        "status": "已驳回 (rejected) -> 确认中",
+        "description": "点击「作废单据」后弹出模态确认框，标题「确认作废采购申请单 PR-2026-0418？」，提示作废后单据状态将变更为「已作废」且不可恢复，提供选填「作废原因」多行输入框及「取消」「确认作废」按钮。"
+      },
+      {
+        "id": "scene_after_submitter_voided",
+        "name": "变更后（After）- 原提交人视角：已作废终态",
+        "role": "submitter",
+        "status": "已作废 (voided)",
+        "description": "点击「确认作废」后关闭弹窗并弹出成功 Toast；状态标签切换为灰色「已作废」，status_banner 更新为已作废说明，「作废单据」按钮消失，「导出单据」与「复制为新申请」保留；review_history 追加第 4 条作废操作记录，approval_flow 保持原节点历史快照不变。"
+      },
+      {
+        "id": "scene_after_approver_view",
+        "name": "变更后（After）- 审批人视角：只读查看",
+        "role": "approver",
+        "status": "已驳回 (rejected) / 已作废 (voided)",
+        "description": "审批人（周明）在「已驳回」与「已作废」状态下均不可见「作废单据」和「复制为新申请」，仅保留「导出单据」按钮，可查看单据最新状态、顶部横幅与包含作废记录的完整历史。"
+      }
+    ],
+    "controls": [
+      {
+        "id": "btn_void",
+        "anchor_id": "btn_void",
+        "label": "作废单据",
+        "style": "danger-secondary",
+        "placement": "顶部操作区「复制为新申请」右侧",
+        "visible_roles": ["submitter"],
+        "visible_statuses": ["rejected"]
+      },
+      {
+        "id": "modal_void_confirm",
+        "anchor_id": "modal_void_confirm",
+        "label": "作废确认弹窗（含可选作废说明输入框、取消按钮、确认作废按钮）",
+        "style": "modal",
+        "placement": "页面居中遮罩弹窗",
+        "visible_roles": ["submitter"],
+        "visible_statuses": ["rejected"]
+      },
+      {
+        "id": "btn_export",
+        "anchor_id": "btn_export",
+        "label": "导出单据",
+        "style": "secondary",
+        "placement": "顶部操作区（保持不变）",
+        "visible_roles": ["submitter", "approver"],
+        "visible_statuses": ["rejected", "voided"]
+      },
+      {
+        "id": "btn_copy_new",
+        "anchor_id": "btn_copy_new",
+        "label": "复制为新申请",
+        "style": "secondary",
+        "placement": "顶部操作区（保持不变）",
+        "visible_roles": ["submitter"],
+        "visible_statuses": ["rejected", "voided"]
+      }
+    ],
+    "behaviors": [
+      "角色切换：支持在原提交人（林舟）与审批人（周明）之间切换，校验「作废单据」仅原提交人可见。",
+      "二次确认防误触：原提交人点击「作废单据」打开确认弹窗；点击「取消」或遮罩关闭弹窗，单据状态和数据不发生变化。",
+      "执行作废：点击弹窗内「确认作废」后，单据状态由「已驳回」变为「已作废」，顶部横幅文案与配色切换为中性归档提示，「作废单据」按钮隐藏。",
+      "历史留痕不覆盖：作废完成后在 review_history 末尾新增第 4 条记录（记录当前模拟时间、操作人林舟、节点「单据作废」、动作「作废」及填写的说明），原 3 条记录完整保留。",
+      "既有控件保持模拟：点击「导出单据」或「复制为新申请」仍触发基线定义的模拟提示，不改变单据状态。"
+    ]
+  },
+  "assumptions_made": [
+    "默认仅原提交人（submitter）拥有作废已驳回单据的权限，审批人不可代为作废。",
+    "默认「已作废」为不可逆终态（不支持撤销作废或重新提交），因此补充二次确认弹窗并允许选填作废原因以降低误操作风险。",
+    "默认单据作废后保留「导出单据」与「复制为新申请」按钮，便于审计导出或基于原数据重新发起采购。",
+    "默认作废不重置既有三级审批节点的历史状态快照，并在审批历史中新增一条操作留痕以遵守 HIST-01。",
+    "默认列表页隐藏已作废单据的需求不在本次详情页原型范围内，仅在 PRD 中标注需与列表页协同。"
+  ],
+  "elapsed_seconds": 35
+}

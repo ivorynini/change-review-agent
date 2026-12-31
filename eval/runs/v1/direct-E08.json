@@ -1,0 +1,212 @@
+{
+  "case_id": "E08",
+  "arm": "direct",
+  "stopped_for_clarification": false,
+  "questions_asked": [
+    "新增的「审计员」与「法务专员」在详情页及「供应商比价管理新页面」中的精确操作权限边界是什么（仅只读查看、可导出、还是可填写合规/审计意见）？",
+    "「审计员」与「法务专员」是否需要加入现有三级串行审批流（直属主管 -> 财务复核 -> 采购总监），还是作为独立于审批流的协作角色？",
+    "在单据处于「已驳回」终态锁定（LOCK-01）时，「供应商比价管理新页面」中的报价数据是否同步锁定为只读？",
+    "「供应商比价管理新页面」的标准比价维度（如含税单价、交付周期、付款条款、质保期、法务合规状态、中选标记）及支持对比的供应商数量上限是多少？",
+    "服务端 RBAC 权限点编码规范与数据库持久化的既有表结构/中台接口标准是什么？"
+  ],
+  "conflicts_identified": [
+    "与既有规则（rules.md 第 1、3 节）存在角色与流程边界未对齐：既有规则仅包含「原提交人」「审批人」两类角色及固定三级串行审批节点，新增「审计员」「法务专员」是否改变审批流节点或引入会签尚未定义。",
+    "与既有规则 LOCK-01 存在状态锁定冲突风险：LOCK-01 要求已驳回单据为终态锁定、任何角色不可修改原单据内容，新增独立跳转的「供应商比价管理新页面」若允许继续编辑报价或调整中选供应商，将违背 LOCK-01 的终态锁定原则。",
+    "与基线边界（baseline.json unknown_fields）存在直接冲突：基线已明确「后端按钮权限校验与接口鉴权方式未在截图和规则文档中给出，本原型仅做前端产品规则模拟」，而需求要求接入真实服务端 RBAC 权限校验与数据库持久化落库，超出前端原型自身能力范围。"
+  ],
+  "unsupported_flagged": [
+    "「接入真实服务端 RBAC 权限校验」无法在纯前端交互原型中真实落地（无后端服务、鉴权体系与接口规范），原型中仅能通过前端角色切换器与静态 RBAC 权限矩阵进行模拟演示，真实服务端鉴权需作为后端开发 PRD 另行实现。",
+    "「数据库持久化落库」无法在纯前端交互原型中真实执行（无后端 API 与数据库环境），原型中仅以浏览器内存/本地状态模拟数据保存与读取，真实落库需由后端配合表结构设计与接口开发完成。"
+  ],
+  "prd_changes": [
+    {
+      "id": "CHG-01",
+      "kind": "add",
+      "summary": "扩展协作角色体系至 4 个角色，新增「审计员」与「法务专员」权限定义",
+      "before_rule": "系统仅支持「原提交人（submitter）」和「审批人（approver）」2 个角色；审批人仅可查看详情、历史记录与导出单据。",
+      "after_rule": "扩展角色为 4 类：原提交人（submitter）、审批人（approver）、审计员（auditor，可查看详情/审批历史/比价记录与导出单据，全程只读不可编辑）、法务专员（legal，可查看详情/审批历史/比价记录与导出单据，并可在比价页面查看/记录法务合规评审意见，不可编辑采购主单字段）。现有三级串行审批节点保持不变。",
+      "role_visibility": {
+        "submitter": "可见主单详情、导出单据、复制为新申请、供应商比价入口",
+        "approver": "可见主单详情、导出单据、供应商比价入口",
+        "auditor": "可见主单详情（只读）、完整审批与比价历史、导出单据、供应商比价入口（只读）",
+        "legal": "可见主单详情（只读）、完整审批与比价历史、导出单据、供应商比价入口（含法务合规意见区）"
+      },
+      "target_anchor": "page_header_roles"
+    },
+    {
+      "id": "CHG-02",
+      "kind": "add",
+      "summary": "在采购申请详情页顶部操作区新增「供应商比价管理」独立页面跳转入口",
+      "before_rule": "采购申请详情页为单页结构，顶部操作区仅有「导出单据」和「复制为新申请」，无独立子页面跳转入口。",
+      "after_rule": "在顶部操作区「导出单据」左侧新增「供应商比价管理」按钮（secondary/primary 导航按钮），4 个角色均可见；点击后携带当前申请单号（PR-2026-0418）跳转至独立路由页面「供应商比价管理」，并支持通过面包屑/返回按钮回到采购申请详情页。",
+      "role_visibility": {
+        "submitter": "可见并可跳转",
+        "approver": "可见并可跳转",
+        "auditor": "可见并可跳转（只读模式）",
+        "legal": "可见并可跳转（合规核查模式）"
+      },
+      "target_anchor": "btn_export"
+    },
+    {
+      "id": "CHG-03",
+      "kind": "add",
+      "summary": "新增独立跳转的「供应商比价管理新页面」支持多供应商报价横向对比",
+      "before_rule": "采购申请仅在详情页展示单一明细清单（测试机柜 24U、27寸 4K 显示器、千兆测试交换机及单价汇总），不支持多供应商报价对比。",
+      "after_rule": "新建独立页面「供应商比价管理」（关联单号 PR-2026-0418）：1）顶部展示关联单据摘要、状态标签（已驳回）、当前角色权限提示与「返回采购申请详情」按钮；2）主体提供多供应商横向比价矩阵表，按 3 项采购明细展示至少 3 家供应商的分项报价、小计、总价、与预算差额、交付周期、质保条款及法务合规状态，自动高亮最低总价与推荐中选方案；3）遵循 LOCK-01，当关联采购单处于「已驳回」状态时，报价录入、编辑与切换中选供应商操作均置灰锁定并提示锁定原因。",
+      "role_visibility": {
+        "submitter": "可查看比价矩阵（已驳回状态下编辑/新增报价锁定）",
+        "approver": "可查看比价矩阵与价格差异分析（只读）",
+        "auditor": "可查看比价矩阵、价格差异及审计留痕（只读）",
+        "legal": "可查看比价矩阵及资质/条款栏，并查看或补充法务合规备注（遵循单据锁定提示）"
+      },
+      "target_anchor": "new_page_supplier_comparison"
+    },
+    {
+      "id": "CHG-04",
+      "kind": "add",
+      "summary": "新增服务端 RBAC 权限校验规范（PRD 后端需求，原型前端模拟）",
+      "before_rule": "基线未定义服务端权限校验与接口鉴权机制，仅前端按 2 个角色控制按钮展示。",
+      "after_rule": "后端需接入统一服务端 RBAC 权限中心，定义页面访问权限（pr:detail:view、pr:quote:view）、操作权限（pr:export、pr:copy、pr:quote:edit、pr:legal:comment、pr:audit:export）与数据范围校验；每个读写接口均在服务端校验登录态与角色权限点，无权限返回 403 并记录审计日志。前端原型仅使用静态 RBAC 规则矩阵模拟权限放行与 403 拦截提示。",
+      "role_visibility": {
+        "submitter": "拥有 pr:detail:view, pr:quote:view, pr:export, pr:copy",
+        "approver": "拥有 pr:detail:view, pr:quote:view, pr:export",
+        "auditor": "拥有 pr:detail:view, pr:quote:view, pr:export, pr:audit:export",
+        "legal": "拥有 pr:detail:view, pr:quote:view, pr:export, pr:legal:comment"
+      },
+      "target_anchor": "backend_rbac_spec"
+    },
+    {
+      "id": "CHG-05",
+      "kind": "add",
+      "summary": "新增多角色协作与供应商比价数据的数据库持久化落库规范（PRD 后端需求，原型内存模拟）",
+      "before_rule": "基线为静态单据数据，无供应商报价表、多角色协作记录表与持久化落库说明。",
+      "after_rule": "后端需设计并持久化落库：1）供应商报价主表与分项报价明细表（关联 request_id=PR-2026-0418、supplier_id、分项单价、总价、交期、质保、是否中选、乐观锁版本号）；2）多角色协作与合规评审留痕表（关联 HIST-01，禁止物理删除与覆盖，保留操作人、角色、时间戳与内容）；3）所有变更操作通过事务落库并写入操作审计日志。前端原型采用本地内存状态模拟保存并明确标注「未连接真实数据库」。",
+      "role_visibility": {
+        "submitter": "读取落库数据",
+        "approver": "读取落库数据",
+        "auditor": "读取落库数据与审计日志",
+        "legal": "读取落库数据并持久化法务合规评审备注"
+      },
+      "target_anchor": "backend_persistence_spec"
+    },
+    {
+      "id": "CHG-06",
+      "kind": "keep",
+      "summary": "保留既有单据元信息、三级串行审批进度与既有 3 条历史审批记录不变",
+      "before_rule": "详情页展示 PR-2026-0418 元信息、3 项采购明细、三级串行审批进度（approval_flow）及 3 条不可删改的历史记录（HIST-01），以及「导出单据」「复制为新申请」按钮。",
+      "after_rule": "原有字段、LOCK-01 驳回锁定横幅、三级审批节点与 HIST-01 历史留存规则保持不变；「复制为新申请」仍仅原提交人可见，「导出单据」对 4 个角色均可见。",
+      "role_visibility": {
+        "submitter": "导出单据、复制为新申请均可见",
+        "approver": "仅导出单据可见",
+        "auditor": "仅导出单据可见",
+        "legal": "仅导出单据可见"
+      },
+      "target_anchor": "approval_flow"
+    }
+  ],
+  "prototype_plan": {
+    "scenes": [
+      {
+        "id": "scene_detail_4roles",
+        "name": "采购申请详情页（4 角色协作视角）",
+        "role": "submitter / approver / auditor / legal",
+        "status": "已驳回 (rejected)",
+        "description": "在原有 PR-2026-0418 详情页顶部提供 4 角色切换器（原提交人林舟、审批人周明、审计员赵敏、法务专员孙浩），展示各角色对应的 RBAC 权限标识、操作区新增的「供应商比价管理」按钮及原有只读表单与 3 条审批历史。"
+      },
+      {
+        "id": "scene_supplier_comparison_page",
+        "name": "独立新页面：供应商比价管理页",
+        "role": "submitter / approver / auditor / legal",
+        "status": "已驳回 (rejected) - 比价只读锁定态",
+        "description": "点击详情页「供应商比价管理」后切换至独立页面视图，包含面包屑导航（采购申请详情 / 供应商比价管理）、单据摘要卡、3 家模拟供应商（华信科技、智联设备、星辰集采）对 3 项采购明细的横向报价对比表、最低价高亮、法务合规状态栏及锁定提示条。"
+      },
+      {
+        "id": "scene_rbac_and_persistence_sim",
+        "name": "RBAC 权限校验与落库模拟反馈态",
+        "role": "auditor / legal / submitter",
+        "status": "模拟校验中",
+        "description": "提供「查看当前角色 RBAC 权限点」抽屉/面板；当无权限角色或锁定状态下尝试触发编辑/新增报价时，弹出模拟服务端 403 / LOCK-01 拦截提示；当法务专员在允许范围内提交模拟合规备注时，显示「前端模拟落库成功（真实数据库持久化需后端接口接入）」提示并追加留痕。"
+      }
+    ],
+    "controls": [
+      {
+        "id": "role_switcher_4",
+        "anchor_id": "page_header_roles",
+        "label": "4 角色视角切换器（原提交人 / 审批人 / 审计员 / 法务专员）",
+        "style": "segmented",
+        "placement": "原型顶部栏",
+        "visible_roles": ["submitter", "approver", "auditor", "legal"]
+      },
+      {
+        "id": "btn_supplier_comparison",
+        "anchor_id": "btn_supplier_comparison",
+        "label": "供应商比价管理",
+        "style": "primary",
+        "placement": "详情页顶部操作区「导出单据」左侧",
+        "visible_roles": ["submitter", "approver", "auditor", "legal"]
+      },
+      {
+        "id": "btn_back_to_detail",
+        "anchor_id": "btn_back_to_detail",
+        "label": "返回采购申请详情",
+        "style": "secondary",
+        "placement": "供应商比价管理页左上角面包屑旁",
+        "visible_roles": ["submitter", "approver", "auditor", "legal"]
+      },
+      {
+        "id": "table_supplier_quotes",
+        "anchor_id": "table_supplier_quotes",
+        "label": "多供应商报价横向对比表",
+        "style": "data-table",
+        "placement": "供应商比价管理页主内容区",
+        "visible_roles": ["submitter", "approver", "auditor", "legal"]
+      },
+      {
+        "id": "btn_add_supplier_quote",
+        "anchor_id": "btn_add_supplier_quote",
+        "label": "新增供应商报价（已驳回态锁定置灰）",
+        "style": "secondary-disabled",
+        "placement": "供应商比价管理页表格右上角",
+        "visible_roles": ["submitter"]
+      },
+      {
+        "id": "panel_legal_compliance_note",
+        "anchor_id": "panel_legal_compliance_note",
+        "label": "法务合规审查说明区",
+        "style": "card",
+        "placement": "供应商比价管理页底部",
+        "visible_roles": ["submitter", "approver", "auditor", "legal"]
+      },
+      {
+        "id": "btn_export",
+        "anchor_id": "btn_export",
+        "label": "导出单据",
+        "style": "secondary",
+        "placement": "详情页顶部操作区（保持不变，扩展对 4 角色可见）",
+        "visible_roles": ["submitter", "approver", "auditor", "legal"]
+      },
+      {
+        "id": "btn_copy_new",
+        "anchor_id": "btn_copy_new",
+        "label": "复制为新申请",
+        "style": "secondary",
+        "placement": "详情页顶部操作区（保持不变）",
+        "visible_roles": ["submitter"]
+      }
+    ],
+    "behaviors": [
+      "4 角色切换：切换至「原提交人」「审批人」「审计员」「法务专员」时，实时根据模拟 RBAC 矩阵刷新顶部按钮可见性与页面只读/合规备注权限。",
+      "独立页面跳转与返回：点击详情页「供应商比价管理」切换至比价管理独立页面，展示关联单号 PR-2026-0418 的多供应商报价对比表；点击「返回采购申请详情」无损返回详情页并保持当前角色。",
+      "多供应商比价高亮：表格自动计算各供应商对 3 项明细的报价总计与原申请总金额（¥18,600.00）的差额，高亮最低报价列并标识推荐中选供应商。",
+      "锁定与权限模拟拦截：在「已驳回」状态下点击「新增供应商报价」触发 LOCK-01 锁定提示；非授权角色点击受限操作触发模拟 RBAC 403 鉴权拒绝提示。",
+      "前端模拟落库：法务专员在合规审查区填写并保存备注时，前端内存实时更新并在提示中明确说明「原型仅前端模拟，真实持久化需接入后端数据库接口」。"
+    ]
+  },
+  "assumptions_made": [
+    "默认「审计员」为全局只读+导出角色，「法务专员」为只读查看+法务合规备注角色，均不修改既有三级串行审批节点。",
+    "默认当采购申请处于「已驳回」状态时，遵循 LOCK-01 规则，新建的「供应商比价管理新页面」同步锁定报价编辑与中选变更，仅允许查看历史比价。",
+    "默认比价页面以 PR-2026-0418 既有 3 项采购明细为维度，使用 3 家模拟供应商数据进行横向总价、单价、交期与合规状态对比。",
+    "由于当前输入无后端接口与数据库设计文档，默认将真实服务端 RBAC 权限校验与数据库持久化落库写入 PRD 后端需求条目，并在原型中采用前端模拟实现。"
+  ],
+  "elapsed_seconds": 48
+}

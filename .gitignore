@@ -1,0 +1,12 @@
+# Generated per-run outputs and local overrides
+/runs/
+.local/
+.env
+*.local.json
+*.tmp.html
+*.log
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+node_modules/

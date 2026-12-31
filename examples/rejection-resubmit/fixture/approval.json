@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rejection-resubmit",
+  "approval_id": "APR-DEMO-001",
+  "approval_mode": "test_fixture",
+  "is_live_user_approval": false,
+  "notice": "测试夹具预置审批，仅用于自动化验证与静态演示，不代表真实需求方实时确认。",
+  "approved_by": "test-fixture-reviewer",
+  "approved_at": "2026-12-31T08:35:39.479Z",
+  "approved_change_ids": [
+    "R-01",
+    "R-02"
+  ],
+  "digests": {
+    "baseline_sha256": "f5f182056a5281e549099a419f713bde155df5c8fc92274e221f92a3355253ed",
+    "changes_sha256": "38c282731e27a013ecf241247037a82fba65c7f22be6ce6a11c9664a09443592",
+    "prototype_sha256": "dba1d87fcd1d5cf25690139920e279588ef80e72aa88678ffb03c8c39b2ad51c",
+    "inputs_sha256": "de2d4b7d847dcbfbeaec89d3fb402d488b5f702d7a4960e1ad59880871d9d25f"
+  }
+}

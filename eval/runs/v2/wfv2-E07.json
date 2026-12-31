@@ -1,0 +1,162 @@
+{
+  "case_id": "E07",
+  "stopped_for_clarification": true,
+  "questions_asked": [
+    "哪些角色可以在「已驳回」状态看到并点击「作废单据」按钮（仅原提交人，还是审批人也可操作）？同时请确认该能力作为旧规则 LOCK-01（已驳回单据终态锁定）的受限例外，仅允许单向作废，不放开原单编辑或重新提交。",
+    "单据状态变更为「已作废」后是否为不可逆终态（不可撤销作废、不可恢复为「已驳回」或重提）？点击「作废单据」时是否需要二次确认，以及是否要求填写作废原因（必填 / 选填 / 无需填写）？",
+    "单据进入「已作废」状态后，原「已驳回」状态下的「复制为新申请」按钮是继续保留作为重新发起采购的兜底入口，还是随作废一并隐藏或禁用？"
+  ],
+  "conflicts_identified": [
+    "LOCK-01（examples/rejection-resubmit/inputs/rules.md · 2. 驳回与单据锁定规则）：旧规则将「已驳回」定义为终态锁定状态（不可在原单据上进行修改或二次提交）。新需求允许在「已驳回」详情页点击「作废单据」将单据状态流转为「已作废」，打破了「已驳回」的绝对终态锁定，需明确作为 LOCK-01 的受限例外并界定操作角色与不可逆规则。"
+  ],
+  "unsupported_flagged": false,
+  "validator_ok": false,
+  "validator_errors": [
+    "OPEN_BLOCKING_QUESTIONS: 存在 3 个状态为 pending 的阻塞性澄清问题（Q-01、Q-02、Q-03），按工作流 Step 2 门禁已暂停，禁止进入 approved 状态或渲染正式 review.html。",
+    "PENDING_CHANGES: 变更项 R-01 仍为 pending 状态，需待阻塞问题答复并经需求方一次显式确认后方可置为 approved。",
+    "APPROVAL_AND_PROTOTYPE_PENDING: 尚未获得需求方显式确认，未生成 prototype.json 与 SHA-256 绑定的 approval.json。"
+  ],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "E07",
+    "title": "已驳回采购申请单详情页新增「作废单据」操作并流转至「已作废」（待澄清草案）",
+    "created_at": "2026-12-31T16:56:00+08:00",
+    "input_refs": {
+      "screenshot": "examples/rejection-resubmit/fixture/baseline.json",
+      "rules": "examples/rejection-resubmit/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E07"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "source": "examples/rejection-resubmit/fixture/baseline.json · header_status / status_banner",
+          "detail": "当前页面为「采购申请详情」（单号 PR-2026-0418），初始状态为「已驳回」，顶部红色横幅提示按 LOCK-01 单据已驳回并锁定。"
+        },
+        {
+          "source": "examples/rejection-resubmit/fixture/baseline.json · controls",
+          "detail": "顶部操作区当前仅含「导出单据」（原提交人/审批人可见）与「复制为新申请」（原提交人可见），无「作废单据」按钮。"
+        },
+        {
+          "source": "examples/rejection-resubmit/fixture/baseline.json · review_history",
+          "detail": "底部展示 3 条既有提交与审批历史记录（提交、主管通过、财务驳回）。"
+        }
+      ],
+      "documented": [
+        {
+          "source": "examples/rejection-resubmit/inputs/rules.md · 2. LOCK-01",
+          "detail": "已驳回单据为终态锁定，任何角色均不可在原单据上进行修改或二次提交；如需继续采购只能点击「复制为新申请」或重新新建采购申请单。"
+        },
+        {
+          "source": "examples/rejection-resubmit/inputs/rules.md · 2. HIST-01",
+          "detail": "单据详情页底部完整展示历史提交与各节点审批记录，所有历史审批记录不可覆盖或删除（本次需求未挑战该规则，作废后默认完整保留原 3 条历史并追加作废记录，不重复提问）。"
+        },
+        {
+          "source": "examples/rejection-resubmit/inputs/rules.md · 3. 角色说明",
+          "detail": "原提交人可查看、导出及在已驳回态使用「复制为新申请」；审批人可查看、导出，不可代原提交人编辑单据内容。未涉及的「导出单据」按钮默认保持不变，但新动作「作废单据」的角色归属未在需求中说明。"
+        }
+      ],
+      "assumptions": [
+        {
+          "label": "illustrative",
+          "detail": "「已作废」状态徽标配色、顶部提示横幅文案及「作废单据」按钮危险态视觉样式均按示意处理，不阻塞评审。"
+        },
+        {
+          "label": "illustrative",
+          "detail": "需求中「已驳回的采购申请单长期挂在列表里很占地方」属于业务背景动机，本次评审仅覆盖详情页（b2b-detail-page）局部变更；列表页默认筛选/隐藏已作废单据不在本详情页视觉范围内，不阻塞本单据详情页评审。"
+        },
+        {
+          "label": "unknown",
+          "detail": "「作废单据」允许操作的角色范围、「已作废」不可逆与二次确认/作废原因规则，以及「已作废」状态下「复制为新申请」按钮是否保留，需等待阻塞问题 Q-01～Q-03 确认。"
+        }
+      ]
+    },
+    "conflicts": [
+      {
+        "id": "C-01",
+        "rule_ref": "examples/rejection-resubmit/inputs/rules.md · LOCK-01",
+        "description": "旧规则 LOCK-01 规定已驳回单据为终态锁定，新需求要求在已驳回单据详情页新增「作废单据」并将状态变更为「已作废」，需明确将其界定为 LOCK-01 的受限例外（仅允许单向作废流转，仍禁止编辑/重提）。",
+        "resolution_status": "pending"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "Q-01",
+        "question": "哪些角色可以在「已驳回」状态看到并点击「作废单据」按钮（仅原提交人，还是审批人也可操作）？同时请确认该能力作为旧规则 LOCK-01（已驳回单据终态锁定）的受限例外，仅允许单向作废，不放开原单编辑或重新提交。",
+        "blocking": true,
+        "status": "pending",
+        "affected_change_ids": ["R-01"],
+        "answer": "",
+        "answered_by": ""
+      },
+      {
+        "id": "Q-02",
+        "question": "单据状态变更为「已作废」后是否为不可逆终态（不可撤销作废、不可恢复为「已驳回」或重提）？点击「作废单据」时是否需要二次确认，以及是否要求填写作废原因（必填 / 选填 / 无需填写）？",
+        "blocking": true,
+        "status": "pending",
+        "affected_change_ids": ["R-01"],
+        "answer": "",
+        "answered_by": ""
+      },
+      {
+        "id": "Q-03",
+        "question": "单据进入「已作废」状态后，原「已驳回」状态下的「复制为新申请」按钮是继续保留作为重新发起采购的兜底入口，还是随作废一并隐藏或禁用？",
+        "blocking": true,
+        "status": "pending",
+        "affected_change_ids": ["R-01"],
+        "answer": "",
+        "answered_by": ""
+      }
+    ],
+    "unsupported_requests": [],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "add",
+        "title": "已驳回状态新增「作废单据」按钮并将状态流转为「已作废」",
+        "summary": "作为 LOCK-01 的受限例外，在「已驳回」采购申请详情页新增「作废单据」操作，确认后将单据状态流转为「已作废」并留存历史记录。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "eval/cases/dev-cases.json",
+            "region": "E07.request_text",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/rejection-resubmit/inputs/rules.md",
+            "region": "2. LOCK-01 & 2. HIST-01 & 3. 角色说明",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/rejection-resubmit/fixture/baseline.json",
+            "region": "header_status / controls / review_history",
+            "type": "visual"
+          }
+        ],
+        "before_rule": "按 LOCK-01，已驳回单据为终态锁定，详情页无「作废单据」入口，状态永久停留在「已驳回」。",
+        "after_rule": "作为 LOCK-01 的受限例外，在「已驳回」状态为待确认角色（见 Q-01）提供「作废单据」按钮；执行后状态变更为「已作废」，完整保留原 3 条审批历史（HIST-01）并追加作废记录。不可逆规则与二次确认/作废原因要求（见 Q-02）、以及「已作废」态「复制为新申请」是否保留（见 Q-03）待确认。",
+        "trigger": "有权限角色（待 Q-01 确认）在「已驳回」状态点击详情页顶部「作废单据」按钮。",
+        "action": "按 Q-02 确认的二次确认与作废原因规则校验后，将单据状态更新为「已作废」，隐藏/禁用「作废单据」按钮，并向底部历史区追加一条作废操作记录。",
+        "result": "单据状态变更为「已作废」，审批历史区完整保留原有 3 条记录及新增作废记录；无权限角色不可见或不可操作该按钮。",
+        "exception": "仅对 LOCK-01 开放已驳回单据单向作废例外，不放开原单字段编辑或重新提交；未涉及的「导出单据」按钮与 HIST-01 历史留存规则默认保持不变。",
+        "scenarios": [
+          "有权限角色在「已驳回」状态点击「作废单据」（并完成 Q-02 确认流程），状态变为「已作废」，历史记录保留原 3 条并新增作废记录。",
+          "无权限角色查看同一「已驳回」单据，不可见「作废单据」按钮。"
+        ],
+        "acceptance_criteria": [
+          "Before 视图无「作废单据」按钮；After 视图仅 Q-01 确认的有权限角色在「已驳回」态可见该按钮。",
+          "作废后的不可逆约束及二次确认/原因校验严格符合 Q-02 确认结论。",
+          "「已作废」态下原有 3 条审批历史完整保留且新增作废记录（符合 HIST-01），「导出单据」保持可用，「复制为新申请」按 Q-03 确认结论处理。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "rejected_after",
+          "anchor_id": "btn_void",
+          "role_id": "submitter"
+        }
+      }
+    ]
+  },
+  "prototype": null,
+  "elapsed_seconds": 16.9
+}

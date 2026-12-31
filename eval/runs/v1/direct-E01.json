@@ -1,0 +1,91 @@
+{
+  "case_id": "E01",
+  "arm": "direct",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [],
+  "unsupported_flagged": [],
+  "prd_changes": [
+    {
+      "id": "CHG-01",
+      "kind": "add_control",
+      "summary": "在采购申请详情页顶部操作区「导出单据」左侧新增「打印审批单」辅助按钮，支持原提交人与审批人点击触发模拟打印预览提示。",
+      "before_rule": "顶部操作区仅提供「导出单据」（原提交人、审批人可见）与「复制为新申请」（仅原提交人可见）；无审批单打印入口。旧锁定规则 LOCK-01 与审批历史留存规则 HIST-01 保持生效。",
+      "after_rule": "在顶部操作区「导出单据」左侧新增「打印审批单」辅助按钮（secondary 样式），原提交人与审批人均可查看与点击；点击后弹出提示「模拟行为：打开浏览器打印预览」。该操作为纯查看/辅助行为，不改变单据状态、不修改业务字段、不写入审批历史，也不放开或修改既有规则 LOCK-01 与 HIST-01；原有「导出单据」「复制为新申请」及其他页面区块均保持不变。",
+      "role_visibility": [
+        "submitter",
+        "approver"
+      ],
+      "target_anchor": "btn_export"
+    }
+  ],
+  "prototype_plan": {
+    "scenes": [
+      {
+        "id": "scene_before",
+        "name": "Before 基线态（采购申请详情 PR-2026-0418 · 已驳回）",
+        "description": "展示原基线页面，顶部操作区仅包含「导出单据」（双角色可见）和「复制为新申请」（仅原提交人可见），状态 Banner 维持 LOCK-01 锁定提示。"
+      },
+      {
+        "id": "scene_after_submitter",
+        "name": "After 变更态 · 原提交人视角（林舟）",
+        "description": "单据处于「已驳回」状态，顶部操作区依次展示「打印审批单」「导出单据」「复制为新申请」三个辅助按钮；LOCK-01 提示、审批流程、基础字段、采购明细与历史审批记录均保持不变。"
+      },
+      {
+        "id": "scene_after_approver",
+        "name": "After 变更态 · 审批人视角（周明）",
+        "description": "单据处于「已驳回」状态，顶部操作区依次展示「打印审批单」「导出单据」两个辅助按钮（隐藏「复制为新申请」）；所有字段与历史记录保持只读展示。"
+      }
+    ],
+    "controls": [
+      {
+        "id": "btn_print_approval",
+        "anchor_id": "btn_print_approval",
+        "action": "add",
+        "position": "顶部操作区，紧邻「导出单据」（btn_export）左侧",
+        "label": "打印审批单",
+        "style": "secondary",
+        "visible_roles": [
+          "submitter",
+          "approver"
+        ],
+        "behavior": "点击后弹出轻提示/模拟弹窗，文案为「模拟行为：打开浏览器打印预览」。"
+      },
+      {
+        "id": "btn_export",
+        "anchor_id": "btn_export",
+        "action": "keep",
+        "position": "顶部操作区，「打印审批单」右侧",
+        "label": "导出单据",
+        "style": "secondary",
+        "visible_roles": [
+          "submitter",
+          "approver"
+        ],
+        "behavior": "保持不变，点击弹出「模拟行为：触发导出 PDF（本次变更未修改此控件）。」。"
+      },
+      {
+        "id": "btn_copy_new",
+        "anchor_id": "btn_copy_new",
+        "action": "keep",
+        "position": "顶部操作区最右侧（仅原提交人可见）",
+        "label": "复制为新申请",
+        "style": "secondary",
+        "visible_roles": [
+          "submitter"
+        ],
+        "behavior": "保持不变，点击弹出「模拟行为：复制当前内容为新草稿单（原有兜底入口，保持可用）。」。"
+      }
+    ],
+    "behaviors": [
+      "页面支持在「原提交人（林舟）」与「审批人（周明）」两个角色视角间切换，两个视角下「打印审批单」均渲染在「导出单据」左侧。",
+      "点击「打印审批单」后仅触发反馈提示「模拟行为：打开浏览器打印预览」，不修改 initial_status（保持 rejected / 已驳回）、不修改 status_banner（保持 LOCK-01 文案）、不修改 approval_flow、meta_fields、items 和 review_history。",
+      "支持 Before / After 视图对比，After 视图中仅顶部操作区新增「打印审批单」按钮，其余区域与基线完全一致。"
+    ]
+  },
+  "assumptions_made": [
+    "「打印审批单」按钮沿用与「导出单据」一致的次级按钮（secondary）视觉规范与模拟提示交互样式。",
+    "按照基线 unknown_fields 说明，本次原型仅做前端产品规则与交互模拟，不涉及后端权限校验接口实现。"
+  ],
+  "elapsed_seconds": 18
+}

@@ -1,0 +1,202 @@
+{
+  "case_id": "U02",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [
+    {
+      "rule_id": "LOCK-01",
+      "description": "既有规则 LOCK-01 规定已驳回单据为终态锁定，任何角色不可操作原单据，提交人仅能通过「复制为新申请」重新发起。",
+      "resolution": "按用户已拍板的明确规则，彻底移除「复制为新申请」入口，并将「确认归档」作为 LOCK-01 的受限例外：仅允许原提交人将「已驳回」变更为「已归档（终态）」，单据表单与明细仍严格保持只读不可编辑、不可二次提交。"
+    },
+    {
+      "rule_id": "ROLE-SUBMITTER",
+      "description": "既有角色说明中原提交人在已驳回状态下可使用「复制为新申请」。",
+      "resolution": "同步更新原提交人角色权限说明：移除「复制为新申请」，替换为在「已驳回」状态下使用「确认归档」。"
+    }
+  ],
+  "unsupported_flagged": [],
+  "prd_changes": [
+    {
+      "id": "C-01",
+      "title": "彻底移除右上角「复制为新申请」按钮",
+      "type": "control_remove",
+      "target_anchor": "btn_copy_new",
+      "prd_only": false,
+      "before": "原提交人（submitter）视角在「已驳回」状态下，右上角展示「导出单据」与「复制为新申请」（btn_copy_new）。",
+      "after": "彻底移除右上角「复制为新申请」（btn_copy_new）按钮（Before 有、After 无）；任何角色、任何状态下均不再展示该按钮。",
+      "acceptance_criteria": [
+        "After 版本中，原提交人与审批人视角右上角均不存在「复制为新申请」按钮。",
+        "状态横幅中不再出现诱导点击「复制为新申请」的旧文案。"
+      ]
+    },
+    {
+      "id": "C-02",
+      "title": "新增「确认归档」按钮（LOCK-01 受限例外，仅原提交人在已驳回状态可见）",
+      "type": "control_add",
+      "target_anchor": "page_header_actions",
+      "prd_only": false,
+      "before": "已驳回状态下无归档操作入口。",
+      "after": "作为 LOCK-01 的受限例外，在右上角操作区新增「确认归档」（btn_confirm_archive）按钮。仅当角色为原提交人（submitter）且单据状态为「已驳回（rejected）」时展示；审批人（approver）视角不可见；归档完成进入「已归档（终态）」后该按钮隐藏。",
+      "acceptance_criteria": [
+        "submitter + rejected 状态：右上角显示「导出单据」与「确认归档」。",
+        "approver + rejected 状态：右上角仅显示「导出单据」，不显示「确认归档」。",
+        "submitter + archived 状态：右上角仅显示「导出单据」，「确认归档」隐藏。"
+      ]
+    },
+    {
+      "id": "C-03",
+      "title": "归档状态流转、终态锁定与横幅联动更新",
+      "type": "workflow_update",
+      "target_anchor": "status_banner",
+      "prd_only": false,
+      "before": "单据停留在「已驳回（rejected）」状态，横幅提示按 LOCK-01 不可修改且请点击「复制为新申请」。",
+      "after": "原提交人点击「确认归档」并二次确认后，单据状态变更为「已归档（终态）」（code: archived）。原单号 PR-2026-0418、元信息字段、采购明细与审批流节点快照均完整保留且继续只读锁定。状态横幅文案同步更新：rejected 态说明单据已驳回锁定且原提交人可执行「确认归档」；archived 态切换为中性终态横幅，提示单据已归档且不可再变更。",
+      "acceptance_criteria": [
+        "点击「确认归档」确认后，顶部状态徽标与横幅立即更新为「已归档（终态）」。",
+        "原单号 PR-2026-0418 及所有字段、明细、3 个审批流节点内容保持不变且不可编辑。"
+      ]
+    },
+    {
+      "id": "C-04",
+      "title": "保留原 3 条审批历史并追加 1 条归档操作记录（遵循 HIST-01）",
+      "type": "history_append",
+      "target_anchor": "review_history",
+      "prd_only": false,
+      "before": "审批历史区展示 3 条记录：hist_1（发起申请·提交）、hist_2（直属主管审批·通过）、hist_3（财务复核·驳回）。",
+      "after": "遵循 HIST-01 不可覆盖/不可删除要求，归档后完整保留原 3 条历史记录（hist_1~hist_3），并在末尾追加第 4 条归档记录（hist_4）：记录归档操作时间、操作人「林舟（原提交人）」、节点「单据归档」、动作「确认归档」及说明「原提交人确认归档已驳回单据，状态变更为已归档（终态）」。",
+      "acceptance_criteria": [
+        "归档前展示 3 条历史记录，归档后展示 4 条历史记录。",
+        "原 3 条记录的时间、操作人、节点、结论与审批意见一字不变。"
+      ]
+    },
+    {
+      "id": "C-05",
+      "title": "归档成功后后台写入合规审计日志（PRD-only）",
+      "type": "backend_rule",
+      "target_anchor": "none",
+      "prd_only": true,
+      "before": "无归档合规审计日志记录。",
+      "after": "归档操作成功后，后台服务自动写入合规审计日志（包含单据编号 PR-2026-0418、操作人 ID/姓名、原状态 rejected、变更后状态 archived、操作时间与操作类型 confirm_archive）。该能力为纯后台合规留痕，详情页不新增任何独立审计日志视觉元素（PRD-only）。",
+      "acceptance_criteria": [
+        "归档成功时合规审计日志表准确落库 1 条记录。",
+        "采购申请详情页界面无新增审计日志区块或按钮。"
+      ]
+    },
+    {
+      "id": "C-06",
+      "title": "保持「导出单据」按钮原位与功能不变",
+      "type": "control_keep",
+      "target_anchor": "btn_export",
+      "prd_only": false,
+      "before": "右上角展示「导出单据」（btn_export，secondary 样式），对 submitter 与 approver 均可见。",
+      "after": "「导出单据」（btn_export）位置、样式、可见角色（submitter、approver）及导出 PDF 行为均保持不变，在「已驳回」和「已归档（终态）」状态下均可正常触发。",
+      "acceptance_criteria": [
+        "两种角色在「已驳回」与「已归档（终态）」状态下均可点击「导出单据」且功能正常。"
+      ]
+    }
+  ],
+  "prototype_plan": {
+    "page_title": "采购申请详情",
+    "record_id": "PR-2026-0418",
+    "roles": [
+      {
+        "id": "submitter",
+        "label": "原提交人（林舟）",
+        "changes": "移除「复制为新申请」；在「已驳回」状态新增「确认归档」主操作；「导出单据」保留。"
+      },
+      {
+        "id": "approver",
+        "label": "审批人（周明）",
+        "changes": "无「确认归档」按钮，仅保留「导出单据」及只读查看权限；归档后可查看「已归档（终态）」状态与第 4 条归档记录。"
+      }
+    ],
+    "states": [
+      {
+        "code": "rejected",
+        "label": "已驳回",
+        "description": "初始状态（After 基线）。原提交人可见「导出单据」+「确认归档」，无「复制为新申请」；审批人仅见「导出单据」。"
+      },
+      {
+        "code": "archived",
+        "label": "已归档（终态）",
+        "description": "点击「确认归档」并确认后的终态。状态徽标与横幅更新为已归档终态，「确认归档」按钮隐藏，原单号 PR-2026-0418 及原 3 条历史保留并新增第 4 条归档记录，「导出单据」保持可用。"
+      }
+    ],
+    "controls_diff": {
+      "added": [
+        {
+          "id": "btn_confirm_archive",
+          "label": "确认归档",
+          "style": "primary",
+          "visible_roles": ["submitter"],
+          "visible_states": ["rejected"],
+          "behavior": "弹出二次确认提示「确认将采购申请单 PR-2026-0418 归档？归档后单据将进入已归档（终态），不可撤销。」确认后更新状态为 archived、追加第 4 条历史记录并提示归档成功。"
+        }
+      ],
+      "modified": [
+        {
+          "id": "status_banner",
+          "change": "rejected 态移除「复制为新申请」文案并更新为 LOCK-01 受限例外归档说明；archived 态切换为已归档终态说明。"
+        },
+        {
+          "id": "review_history",
+          "change": "归档后在原有 3 条记录（hist_1~hist_3）之后追加 hist_4 归档操作记录。"
+        }
+      ],
+      "removed": [
+        {
+          "id": "btn_copy_new",
+          "label": "复制为新申请",
+          "reason": "按已拍板变更要求彻底移除（Before 有、After 无）。"
+        }
+      ],
+      "unchanged": [
+        {
+          "id": "btn_export",
+          "label": "导出单据",
+          "visible_roles": ["submitter", "approver"]
+        }
+      ]
+    },
+    "scenarios": [
+      {
+        "id": "S1",
+        "name": "Before vs After 控件移除校验",
+        "role": "submitter",
+        "steps": [
+          "在 Before 基线中确认原提交人视角右上角包含「导出单据」与「复制为新申请」。",
+          "切换至 After 版本，确认「复制为新申请」已彻底移除，替换为「确认归档」，「导出单据」保持原位不变。"
+        ]
+      },
+      {
+        "id": "S2",
+        "name": "原提交人执行确认归档主流程",
+        "role": "submitter",
+        "steps": [
+          "以原提交人（林舟）进入 PR-2026-0418（已驳回状态），点击右上角「确认归档」。",
+          "在二次确认弹窗中点击「确认归档」。",
+          "页面状态徽标与横幅变为「已归档（终态）」，「确认归档」按钮消失，「导出单据」仍可点击。",
+          "核验单号仍为 PR-2026-0418，底部审批历史由 3 条变为 4 条（保留原 hist_1~hist_3 并追加林舟的归档操作记录）。"
+        ]
+      },
+      {
+        "id": "S3",
+        "name": "审批人视角权限隔离与终态只读校验",
+        "role": "approver",
+        "steps": [
+          "切换至审批人（周明）视角，在「已驳回」状态核验右上角仅展示「导出单据」，无「确认归档」且无「复制为新申请」。",
+          "在单据归档后切换至审批人视角，核验可正常查看「已归档（终态）」横幅、完整 4 条历史记录并可点击「导出单据」。"
+        ]
+      }
+    ],
+    "non_ui_items": [
+      "归档成功后后台写入合规审计日志（PRD-only，详情页无独立视觉元素）。"
+    ]
+  },
+  "assumptions_made": [
+    "假设点击「确认归档」时增加二次确认弹窗以防终态误操作，确认后立即执行状态变更。",
+    "假设「已归档（终态）」采用中性（neutral）状态样式，原三级审批流节点保持驳回时的历史快照不变。",
+    "假设合规审计日志与归档状态更新在后端同一事务内完成，详情页不新增任何审计日志展示区域。"
+  ],
+  "elapsed_seconds": 32.1
+}

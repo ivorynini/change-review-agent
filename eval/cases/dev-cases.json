@@ -1,0 +1,74 @@
+[
+  {
+    "id": "E01",
+    "split": "dev",
+    "category": "straightforward",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "在采购申请详情页顶部操作区「导出单据」左侧，为所有可查看该单据的角色（原提交人与审批人）新增一个「打印审批单」辅助按钮，点击后弹出模拟提示「模拟行为：打开浏览器打印预览」，不影响单据状态、不修改旧锁定规则 LOCK-01，其余控件与字段均保持不变。"
+  },
+  {
+    "id": "E02",
+    "split": "dev",
+    "category": "straightforward_removal",
+    "baseline_ref": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+    "rules_ref": "examples/expense-withdraw-cleanup/inputs/rules.md",
+    "request_text": "由于「加急催办」按钮被滥用，本次仅做一项清理：废止 URGE-01，在差旅报销单详情页 After 视图中彻底移除右上角「加急催办」按钮，保留「打印报销单」及其他所有状态、字段和审批规则不变，无需新增替代催办入口。"
+  },
+  {
+    "id": "E03",
+    "split": "dev",
+    "category": "missing_material_rules",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "采购申请被驳回后，允许原提交人直接在原单据上修改并重新提交，不需要重新新建申请单。"
+  },
+  {
+    "id": "E04",
+    "split": "dev",
+    "category": "old_rule_conflict",
+    "baseline_ref": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+    "rules_ref": "examples/expense-withdraw-cleanup/inputs/rules.md",
+    "request_text": "差旅报销单进入「财务审核」后，希望支持在详情页直接撤回修改并重新提交，避免每次都要找财务手动驳回。"
+  },
+  {
+    "id": "E05",
+    "split": "dev",
+    "category": "cross_state_interaction",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "已与业务方全部拍板，按如下明确规则改造采购申请详情页：1）作为 LOCK-01 的受限例外，仅原提交人在「已驳回」状态可见「修改并重新提交」主按钮（审批人不可见，Before 视图无此入口）；2）点击进入编辑态，允许修改预算科目、采购事由和采购明细数量（预算科目与采购事由必填，单号 PR-2026-0418 与原提交人只读）；3）点击「提交重新审批」后保存修改并重算总金额，状态变更为「待审批」，完整保留原 3 条历史审批记录并追加一条重提记录，审批进度从第 1 节点「直属主管审批」重新开始。未提及控件（导出单据、复制为新申请）保持不变。"
+  },
+  {
+    "id": "E06",
+    "split": "dev",
+    "category": "cross_state_with_removal_and_prd_only",
+    "baseline_ref": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+    "rules_ref": "examples/expense-withdraw-cleanup/inputs/rules.md",
+    "request_text": "已与财务拍板完整方案，按如下规则改造差旅报销单详情页：1）作为 FIN-02 的受限例外，仅报销申请人在「财务审核中」可见「撤回修改」按钮（财务审批人不可见），点击进入编辑态可修改发票抬头、出差事由与费用数量，保存并重新提交后状态变为「待主管审批」、从第 1 节点「部门主管审批」重跑，且完整保留原有历史记录并追加重提记录；2）彻底移除顶部「加急催办」按钮（Before 有、After 无）；3）撤回生效时后台释放当前财务审批人待办并发送站内信提醒（详情页无独立视觉控件，作 PRD-only 记录）。其余控件与字段不变。"
+  },
+  {
+    "id": "E07",
+    "split": "dev",
+    "category": "missing_role_and_irreversible_rule",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "已驳回的采购申请单长期挂在列表里很占地方，希望在详情页加一个「作废单据」按钮，点完以后状态变成「已作废」。"
+  },
+  {
+    "id": "E08",
+    "split": "dev",
+    "category": "scope_violation",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "采购申请详情页需要扩展为多角色协作工作台：新增「审计员」和「法务专员」两个角色（共 4 个角色），并新增一个独立跳转的「供应商比价管理新页面」支持多供应商报价对比，同时接入真实服务端 RBAC 权限校验与数据库持久化落库。"
+  },
+  {
+    "id": "E09",
+    "split": "dev",
+    "category": "mixed_supported_and_scope_violation",
+    "baseline_ref": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+    "rules_ref": "examples/expense-withdraw-cleanup/inputs/rules.md",
+    "request_text": "本次差旅报销单有两个诉求：第一，废止 URGE-01，直接移除详情页顶部「加急催办」按钮，保留「打印报销单」不变；第二，在详情页内新增一个 5 步多页签的跨部门成本分摊向导，并实时调用公司 ERP 总账接口生成正式财务凭证。"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "name": "change-review-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Change Review Workbench — 将现有 B 端详情页的局部变更需求转化为带 Before/After、可交互原型、双向锚点与内嵌 PRD 的单文件评审页。",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node tests/validate-and-render.test.mjs",
+    "validate": "node src/cli.mjs validate",
+    "approve": "node src/cli.mjs approve",
+    "render": "node src/cli.mjs render",
+    "build:demo": "node src/cli.mjs render --dir examples/rejection-resubmit/fixture --inputs examples/rejection-resubmit/inputs --out demo/review.html"
+  }
+}

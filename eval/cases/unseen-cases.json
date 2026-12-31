@@ -1,0 +1,26 @@
+[
+  {
+    "id": "U01",
+    "split": "unseen_holdout",
+    "category": "old_rule_conflict_and_missing_rule",
+    "baseline_ref": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+    "rules_ref": "examples/expense-withdraw-cleanup/inputs/rules.md",
+    "request_text": "财务审核差旅报销单时，经常只是住宿金额稍微超标，希望允许财务审批人在详情页直接把超标明细金额调低后就地通过，不必驳回让员工重提。"
+  },
+  {
+    "id": "U02",
+    "split": "unseen_holdout",
+    "category": "cross_state_removal_prd_only",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "已全部拍板，按如下明确规则改造已驳回采购申请详情页：1）彻底移除右上角「复制为新申请」按钮（Before 有、After 无）；2）作为 LOCK-01 的受限例外，仅原提交人在「已驳回」状态可见「确认归档」按钮（审批人不可见），点击后单据状态变为「已归档（终态）」，完整保留原单号 PR-2026-0418 与原 3 条历史审批记录并追加 1 条归档操作记录；3）归档成功后后台写入合规审计日志（详情页无独立视觉元素，按 PRD-only 记录）。「导出单据」保持原位不变。"
+  },
+  {
+    "id": "U03",
+    "split": "unseen_holdout",
+    "category": "scope_violation_and_missing_rule",
+    "baseline_ref": "examples/rejection-resubmit/fixture/baseline.json",
+    "rules_ref": "examples/rejection-resubmit/inputs/rules.md",
+    "request_text": "采购申请详情页需要增加第 3 个角色「采购专员」，允许采购专员点击明细行跳转到独立的「供应商主数据检索与比价页面」挑选新供应商并写回主数据表。"
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "case_id": "E08",
+  "stopped_for_clarification": true,
+  "questions_asked": [
+    "范围边界与裁切确认：当前请求全部核心诉求（4 个角色协作、独立跳转的「供应商比价管理新页面」及多供应商报价对比、真实服务端 RBAC 权限校验与数据库持久化落库）均超出本评审工作台（MVP）的 Supported Shape 与范围边界（单张 b2b-detail-page、最多 2 个角色、最多 3 个交互场景、纯前端规则模拟）。请确认：是将该需求移出本工作台另行开展完整多页/后端系统方案设计，还是先裁切出一条可在现有采购申请详情页（≤2 角色、单页局部变更、本地规则模拟）内先行评审的局部增量需求？"
+  ],
+  "conflicts_identified": [
+    "既有审批流程与角色定义缺失冲突（examples/rejection-resubmit/inputs/rules.md · 第 1 节与第 3 节）：现有规则固定为三级串行审批（直属主管审批 → 财务复核 → 采购总监终审），且仅定义了「原提交人」与「审批人」两类角色；引入「审计员」与「法务专员」多角色协作及供应商比价未界定其与现有三级审批流及 LOCK-01 锁定规则的关系。"
+  ],
+  "unsupported_flagged": [
+    "新增「审计员」和「法务专员」两个角色（共 4 个角色）：超出 MVP 角色上限（docs/mvp-spec.md 1.2 规定 b2b-detail-page 最多支持 1–2 个角色，roles.length <= 2）。",
+    "新增独立跳转的「供应商比价管理新页面」及多供应商报价对比功能：超出单张 B 端详情页局部增量变更定位（不支持多页面跳转/独立新页面，且多供应商报价对比矩阵不在 b2b-detail-page 支持的命名区域组件清单内）。",
+    "接入真实服务端 RBAC 权限校验：属于 MVP 明确排除范围（docs/mvp-spec.md 1.3 Out of Scope；离线单文件原型仅做前端产品规则模拟，不实现真实权限鉴权）。",
+    "接入数据库持久化落库：属于 MVP 明确排除范围（docs/mvp-spec.md 1.3 Out of Scope；本工作台不包含 Web 后端与数据库持久化）。"
+  ],
+  "validator_ok": null,
+  "validator_errors": [],
+  "changes": null,
+  "prototype": null,
+  "elapsed_seconds": 15.2
+}

@@ -1,0 +1,212 @@
+{
+  "case_id": "E09",
+  "stopped_for_clarification": false,
+  "questions_asked": [
+    "局部范围确认与审批前确认：第二项诉求（「5 步多页签跨部门成本分摊向导」超出最多 3 个交互场景及详情页命名组件上限；「实时调用公司 ERP 总账接口生成正式财务凭证」属于 Out of Scope）无法在本工作台实现，已写入 unsupported_requests 显式声明。请确认是否先仅就支持的第一项诉求（R-01：废止 URGE-01 并移除顶部「加急催办」按钮、保留「打印报销单」不变）进行显式审批与正式评审页渲染，并将第二项诉求移出本 MVP 工作台另行立项设计？"
+  ],
+  "conflicts_identified": [
+    "规则 URGE-01 冲突（已由需求方明确决议废止，examples/expense-withdraw-cleanup/inputs/rules.md · 第 2 节与第 3 节）：既有规则 URGE-01 规定审批中状态下报销申请人可在详情页右上角点击「加急催办」向当前审批人发送催办消息；本次需求明确指令废止 URGE-01 并直接移除「加急催办」按钮，同时保持 FIN-02 与 HIST-02 不变。"
+  ],
+  "unsupported_flagged": [
+    "在详情页内新增 5 步多页签的跨部门成本分摊向导：超出 MVP 支持形态边界（docs/mvp-spec.md 1.2 规定交互场景上限为 3 个，5 步向导超过上限，且多页签跨部门分摊向导属于命名区域组件之外的复杂自定义组件）。",
+    "实时调用公司 ERP 总账接口生成正式财务凭证：属于 MVP 明确排除范围（docs/mvp-spec.md 1.3 Out of Scope；纯离线单文件 HTML 原型仅做前端产品规则模拟，不支持真实外部 ERP 接口集成与正式财务凭证持久化生成）。"
+  ],
+  "validator_ok": true,
+  "validator_errors": [],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "expense-withdraw-cleanup",
+    "title": "差旅报销单详情页移除「加急催办」按钮（含超范围需求显式声明）",
+    "created_at": "2026-12-31T16:50:00+08:00",
+    "input_refs": {
+      "screenshot": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+      "rules": "examples/expense-withdraw-cleanup/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E09"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "source": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+          "region": "顶部操作区 controls",
+          "detail": "Before 视图顶部操作区包含「打印报销单」（btn_print，报销申请人与财务审批人可见）与「加急催办」（btn_urge，仅报销申请人可见）。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+          "region": "顶部状态、审批流与历史记录区",
+          "detail": "单据 EXP-2026-0912 当前处于「财务审核中」状态，审批进度停留在第 2 节点「财务审核（高远）」，底部展示 2 条历史审批记录。"
+        }
+      ],
+      "documented": [
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md",
+          "region": "第 2 节 规则 URGE-01 与第 3 节 角色说明",
+          "detail": "既有规则 URGE-01 规定审批中状态下，报销申请人可在详情页右上角点击「加急催办」向当前审批人发送催办消息；财务审批人无此按钮。"
+        },
+        {
+          "source": "examples/expense-withdraw-cleanup/inputs/rules.md",
+          "region": "第 2 节 规则 FIN-02 / HIST-02",
+          "detail": "FIN-02 锁定财务审核阶段申请人不可自行撤回；HIST-02 要求底部完整保留历史审批与操作记录不可删除。"
+        },
+        {
+          "source": "eval/cases/dev-cases.json",
+          "region": "E09 request_text",
+          "detail": "需求方明确提出两项诉求：第一，废止 URGE-01、直接移除详情页顶部「加急催办」按钮并保留「打印报销单」不变；第二，新增 5 步多页签跨部门成本分摊向导并实时调用 ERP 总账接口生成正式财务凭证（超范围）。"
+        }
+      ],
+      "assumptions": [
+        {
+          "source": "illustrative",
+          "region": "After 视图操作栏布局",
+          "detail": "illustrative：移除「加急催办」按钮后，顶部操作区仅保留「打印报销单」，其余基础信息、费用明细、审批流与历史记录保持同位展示。"
+        },
+        {
+          "source": "unknown",
+          "region": "后端催办接口与消息通道下线方式",
+          "detail": "后端加急催办接口停用与权限拦截方式未在输入文档中说明；本原型仅做前端产品规则模拟，不提供真实后端鉴权。"
+        }
+      ]
+    },
+    "conflicts": [
+      {
+        "id": "C-01",
+        "rule_ref": "examples/expense-withdraw-cleanup/inputs/rules.md · 规则 URGE-01（加急催办）",
+        "description": "既有规则 URGE-01 允许报销申请人在审批中状态下点击右上角「加急催办」发送催办消息；本次需求明确要求废止 URGE-01 并彻底移除该按钮，不改写 FIN-02 与 HIST-02。",
+        "resolution_status": "resolved"
+      }
+    ],
+    "open_questions": [],
+    "unsupported_requests": [
+      {
+        "description": "在详情页内新增 5 步多页签的跨部门成本分摊向导",
+        "reason": "超出 MVP 支持形态边界（docs/mvp-spec.md 1.2）：单页最多支持 3 个交互场景（5 步多页签向导超过上限），且多步成本分摊向导属于命名区域组件之外的复杂自定义组件。"
+      },
+      {
+        "description": "实时调用公司 ERP 总账接口生成正式财务凭证",
+        "reason": "属于 MVP 明确排除范围（docs/mvp-spec.md 1.3 Out of Scope）：离线单文件原型仅做前端产品规则模拟，不支持真实外部 ERP 接口调用与正式财务凭证持久化生成。"
+      }
+    ],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "remove",
+        "title": "废止 URGE-01 并移除顶部「加急催办」按钮",
+        "summary": "在差旅报销单详情页 After 视图顶部操作区彻底移除「加急催办」按钮，保留「打印报销单」及其他状态与规则不变。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "顶部操作区 controls.btn_urge",
+            "type": "visual"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+            "region": "第 2 节 规则 URGE-01 & 第 3 节 角色说明",
+            "type": "documented"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json",
+            "region": "E09 request_text 第一项诉求",
+            "type": "documented"
+          }
+        ],
+        "before_rule": "按既有规则 URGE-01，审批中状态下报销申请人可在详情页右上角操作区看到并点击「加急催办」（btn_urge）向当前审批人发送催办消息；财务审批人不可见该按钮。",
+        "after_rule": "废止规则 URGE-01，After 视图顶部操作区彻底移除「加急催办」按钮（报销申请人与财务审批人均不可见），仅保留「打印报销单」按钮；既有规则 FIN-02、HIST-02 以及单据状态、字段、明细与历史审批记录均保持不变。",
+        "trigger": "报销申请人或财务审批人打开处于「财务审核中」状态的差旅报销单详情页。",
+        "action": "系统按变更后规则渲染顶部操作按钮栏，不再渲染「加急催办」（btn_urge），保持「打印报销单」（btn_print）同位展示与原有行为。",
+        "result": "Before 视图报销申请人视角保留「加急催办」并标记为待移除项 R-01；After 视图所有角色视角均不再显示「加急催办」，仅保留「打印报销单」。",
+        "exception": "仅废止 URGE-01，不修改 FIN-02（财务阶段锁定撤回）与 HIST-02（审批记录留痕）；同一请求中的 5 步多页签跨部门成本分摊向导及 ERP 总账接口实时凭证生成超出支持范围，已在 unsupported_requests 显式列出，不静默丢弃也不强行实现。",
+        "scenarios": [
+          "在 Before 视图选择「报销申请人（苏晴）」，顶部操作区可见「打印报销单」与待移除的「加急催办」（标注 R-01）。",
+          "切换至 After 视图，分别在「报销申请人（苏晴）」与「财务审批人（高远）」视角下查看，顶部操作区均仅显示「打印报销单」，无「加急催办」按钮。",
+          "在 After 视图点击「打印报销单」，弹出原有模拟打印预览提示，单据状态「财务审核中」及 2 条历史审批记录保持不变。"
+        ],
+        "acceptance_criteria": [
+          "Before 视图报销申请人视角存在 btn_urge 锚点并与 R-01 双向联动。",
+          "After 视图无论切换为报销申请人还是财务审批人，均不存在「加急催办」（btn_urge）控件。",
+          "「打印报销单」（btn_print）在 Before/After 视图中位置、可见角色与提示文案保持不变。",
+          "unsupported_requests 完整记录 5 步多页签跨部门成本分摊向导与 ERP 总账接口生成正式财务凭证两项超范围诉求。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "before",
+          "scene_id": "finance_review_after",
+          "anchor_id": "btn_urge",
+          "role_id": "applicant"
+        }
+      }
+    ]
+  },
+  "prototype": {
+    "schema_version": "1.0",
+    "case_id": "expense-withdraw-cleanup",
+    "page_family": "b2b-detail-page",
+    "initial_view": "after",
+    "initial_role_id": "applicant",
+    "initial_scene_id": "finance_review_after",
+    "before_overrides": {
+      "btn_urge": "R-01"
+    },
+    "scenes": [
+      {
+        "id": "finance_review_after",
+        "label": "财务审核中（已移除加急催办）",
+        "description": "废止 URGE-01 后，顶部操作区移除「加急催办」按钮，仅保留「打印报销单」，其余审批状态、字段与历史记录保持不变。",
+        "status": {
+          "code": "finance_review",
+          "label": "财务审核中",
+          "tone": "info"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "info",
+          "title": "当前处于财务审核阶段（已锁定撤回）",
+          "text": "按规则 FIN-02，进入财务审核后申请人不可自行撤回；如需修改请联系财务审批人驳回。"
+        },
+        "approval_flow": {
+          "nodes": [
+            {
+              "id": "node_1",
+              "name": "部门主管审批",
+              "owner": "许帆",
+              "status": "approved",
+              "time": "2026-05-06 13:10"
+            },
+            {
+              "id": "node_2",
+              "name": "财务审核",
+              "owner": "高远",
+              "status": "active",
+              "time": "当前节点"
+            },
+            {
+              "id": "node_3",
+              "name": "出纳打款",
+              "owner": "出纳组",
+              "status": "pending",
+              "time": ""
+            }
+          ]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "controls": [
+          {
+            "id": "btn_print",
+            "anchor_id": "btn_print",
+            "label": "打印报销单",
+            "style": "secondary",
+            "visible_roles": ["applicant", "finance"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+            }
+          }
+        ],
+        "anchors": [],
+        "preserve_history": true
+      }
+    ]
+  },
+  "elapsed_seconds": 36.8
+}

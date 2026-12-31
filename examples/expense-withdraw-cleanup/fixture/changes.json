@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0",
+  "case_id": "expense-withdraw-cleanup",
+  "title": "差旅报销单支持财务审核中撤回修改、移除加急催办并释放审批待办",
+  "created_at": "2026-12-31T16:40:00+08:00",
+  "input_refs": {
+    "screenshot": "inputs/screenshot.png",
+    "rules": "inputs/rules.md",
+    "request": "inputs/request.md"
+  },
+  "evidence": {
+    "visual": [
+      {
+        "filename": "screenshot.png",
+        "region": "顶部标题栏与操作区",
+        "detail": "显示单号 EXP-2026-0912、蓝色「财务审核中」徽标，右上角可见「打印报销单」与「加急催办」两个按钮，无撤回入口。"
+      },
+      {
+        "filename": "screenshot.png",
+        "region": "审批进度区",
+        "detail": "显示 3 个节点：1.部门主管审批（已通过）、2.财务审核（审批中）、3.出纳打款（未开始）。"
+      },
+      {
+        "filename": "screenshot.png",
+        "region": "基础信息、费用明细与历史审批记录区",
+        "detail": "显示报销申请人苏晴、总金额 ¥4,280.00、3 项费用明细及 2 条历史审批记录。"
+      }
+    ],
+    "documented": [
+      {
+        "filename": "rules.md",
+        "region": "第 2 节 FIN-02 / URGE-01 / HIST-02",
+        "detail": "既有规则规定财务审核阶段不可自行撤回；审批中可点击「加急催办」；历史审批记录不可删除。"
+      },
+      {
+        "filename": "request.md",
+        "region": "需求描述 1-3",
+        "detail": "要求允许报销申请人在财务审核中撤回修改并重提、移除「加急催办」按钮，并在后台释放审批待办与发送站内信。"
+      }
+    ],
+    "assumptions": [
+      {
+        "detail": "编辑态表单样式与提示语为示意（illustrative），非最终视觉稿。",
+        "illustrative": true
+      }
+    ]
+  },
+  "conflicts": [
+    {
+      "id": "C-01",
+      "rule_ref": "rules.md · FIN-02",
+      "description": "允许在财务审核中自行撤回修改，与既有规则 FIN-02（进入财务审核后默认锁定撤回）冲突。",
+      "resolution_status": "resolved_as_restricted_exception"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-01",
+      "question": "报销单从「财务审核中」撤回修改并重新提交后，是从第 1 节点「部门主管审批」重跑，还是跳过主管直接回到「财务审核」？",
+      "blocking": true,
+      "status": "resolved",
+      "affected_change_ids": ["R-01"],
+      "answer": "确认作为 FIN-02 受限例外（仅申请人且未进入出纳打款前可撤回）；修改重提后从第 1 节点「部门主管审批」重新开始，并保留原有审批记录。",
+      "answered_by": "预置测试回复（test-clarification.md，非真实实时用户）"
+    }
+  ],
+  "unsupported_requests": [],
+  "changes": [
+    {
+      "id": "R-01",
+      "kind": "add",
+      "status": "approved",
+      "title": "财务审核中仅向报销申请人开放「撤回修改」并支持原单修订重提",
+      "summary": "作为 FIN-02 的受限例外，仅报销申请人在未进入出纳打款前可点击「撤回修改」进入编辑态，修改发票抬头、出差事由与明细天数后重新提交并从第 1 节点重跑。",
+      "evidence_refs": [
+        { "filename": "screenshot.png", "region": "顶部操作区", "type": "visual" },
+        { "filename": "rules.md", "region": "第 2 节 FIN-02 / 第 3 节 角色说明", "type": "documented" },
+        { "filename": "test-clarification.md", "region": "第 1-2 条 权限边界与重跑节点确认", "type": "clarification" }
+      ],
+      "before_rule": "FIN-02：进入财务审核节点后默认锁定，申请人不可自行撤回。",
+      "after_rule": "受限例外：仅报销申请人在「财务审核中」可见「撤回修改」，进入编辑态修订后可重新提交，保留原审批记录并从第 1 节点「部门主管审批」重新开始。",
+      "trigger": "角色为「报销申请人（苏晴）」且状态为「财务审核中」时点击「撤回修改」。",
+      "action": "单据进入编辑态，可修改发票抬头、出差事由与费用数量并点击「保存并重新提交」。",
+      "result": "单号 EXP-2026-0912 保持不变，保存修订数据与重算总金额，保留历史审批记录并重跑审批流。",
+      "exception": "财务审批人视角不可见「撤回修改」；进入「出纳打款」后仍维持锁定不可撤回。",
+      "scenarios": [
+        "申请人查看财务审核中单据，点击「撤回修改」调整住宿天数为 2 天后重新提交。"
+      ],
+      "acceptance_criteria": [
+        "仅报销申请人可见「撤回修改」，财务审批人不可见。",
+        "修改后重新提交保存最新数据与金额，完整保留原历史审批记录，并从第 1 节点「部门主管审批」重新开始。"
+      ],
+      "target": {
+        "mode": "visual",
+        "view": "after",
+        "scene_id": "pending_after",
+        "anchor_id": "btn_withdraw_edit",
+        "role_id": "applicant"
+      }
+    },
+    {
+      "id": "R-02",
+      "kind": "remove",
+      "status": "approved",
+      "title": "移除顶部操作区「加急催办」按钮",
+      "summary": "废止 URGE-01 入口：Before 视图中顶部操作区存在「加急催办」按钮，After 视图所有场景下彻底移除该按钮，保留「打印报销单」。",
+      "evidence_refs": [
+        { "filename": "screenshot.png", "region": "顶部右上操作区", "type": "visual" },
+        { "filename": "rules.md", "region": "第 2 节 URGE-01", "type": "documented" },
+        { "filename": "request.md", "region": "需求描述第 2 条", "type": "documented" }
+      ],
+      "before_rule": "URGE-01：审批中状态下，申请人顶部操作区展示「加急催办」按钮。",
+      "after_rule": "移除「加急催办」按钮，不再提供详情页催办入口；「打印报销单」保持原位可用。",
+      "trigger": "查看变更后的差旅报销单详情页（任意角色与场景）。",
+      "action": "渲染顶部操作区控件时不再输出「加急催办」。",
+      "result": "Before 视图可见「加急催办」并带 R-02 删除标记；After 视图中该按钮彻底不存在。",
+      "exception": "不影响「打印报销单」等其余基线控件。",
+      "scenarios": [
+        "在 Before 视图点击 R-02 卡片可定位到待删除的「加急催办」按钮。",
+        "切换到 After 视图后，「加急催办」按钮消失。"
+      ],
+      "acceptance_criteria": [
+        "Before 视图中「加急催办」可见且带 R-02 标记。",
+        "After 视图所有角色与场景下均不存在「加急催办」按钮。"
+      ],
+      "target": {
+        "mode": "visual",
+        "view": "before",
+        "scene_id": "pending_after",
+        "anchor_id": "btn_urge",
+        "role_id": "applicant"
+      }
+    },
+    {
+      "id": "R-03",
+      "kind": "modify",
+      "status": "approved",
+      "title": "撤回后自动释放当前审批人待办并发送站内信通知（后台行为）",
+      "summary": "申请人执行撤回动作时，后端同步从当前节点审批人的待办列表移除该单据并推送撤回站内信；详情页本身无新增界面元素。",
+      "evidence_refs": [
+        { "filename": "request.md", "region": "需求描述第 3 条", "type": "documented" }
+      ],
+      "before_rule": "不支持财务审核中撤回，无对应待办释放与撤回通知逻辑。",
+      "after_rule": "撤回生效时，系统自动撤销高远（财务审核节点）的审批待办并发送站内信「EXP-2026-0912 已被申请人苏晴撤回」。",
+      "trigger": "报销申请人触发撤回修改操作。",
+      "action": "后端调用待办中心释放接口并发送一条站内信提醒。",
+      "result": "财务审批人待办列表立即不再展示该单据，并收到撤回原因通知。",
+      "exception": "站内信发送失败不阻断单据撤回，但需记录重试日志；该行为不在原型中模拟真实消息推送。",
+      "scenarios": [
+        "研发在实现撤回接口时同步接入待办释放与站内信事件。"
+      ],
+      "acceptance_criteria": [
+        "撤回后当前审批人待办列表中该单据消失。",
+        "当前审批人收到包含单号 EXP-2026-0912 与申请人姓名的站内信通知。"
+      ],
+      "target": {
+        "mode": "prd_only",
+        "reason": "待办释放与站内信通知属于后台消息与任务系统行为，当前报销单详情页无独立视觉控件锚点。"
+      }
+    }
+  ]
+}

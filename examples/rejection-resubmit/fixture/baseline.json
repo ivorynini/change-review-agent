@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rejection-resubmit",
+  "page_family": "b2b-detail-page",
+  "page_title": "采购申请详情",
+  "record_id": "PR-2026-0418",
+  "subtitle": "研发部 · 办公与测试设备采购 | 发起时间：2026-04-18 09:40",
+  "roles": [
+    {
+      "id": "submitter",
+      "label": "原提交人（林舟）",
+      "description": "单据发起人"
+    },
+    {
+      "id": "approver",
+      "label": "审批人（周明）",
+      "description": "财务复核人 / 非原提交人视角"
+    }
+  ],
+  "initial_status": {
+    "code": "rejected",
+    "label": "已驳回",
+    "tone": "danger"
+  },
+  "banner": {
+    "anchor_id": "status_banner",
+    "tone": "danger",
+    "title": "单据已驳回并锁定",
+    "text": "当前业务规则（LOCK-01）下已驳回单据不可修改，如需继续采购请点击右上角「复制为新申请」重新发起。"
+  },
+  "approval_flow": {
+    "anchor_id": "approval_flow",
+    "nodes": [
+      {
+        "id": "node_1",
+        "name": "直属主管审批",
+        "owner": "陈默",
+        "status": "approved",
+        "time": "2026-04-18 10:15"
+      },
+      {
+        "id": "node_2",
+        "name": "财务复核",
+        "owner": "周明",
+        "status": "rejected",
+        "time": "2026-04-18 14:32"
+      },
+      {
+        "id": "node_3",
+        "name": "采购总监终审",
+        "owner": "韩雪",
+        "status": "pending",
+        "time": ""
+      }
+    ]
+  },
+  "meta_fields": [
+    {
+      "key": "request_id",
+      "label": "申请单号",
+      "value": "PR-2026-0418",
+      "readonly": true
+    },
+    {
+      "key": "applicant",
+      "label": "原提交人",
+      "value": "林舟（研发部）",
+      "readonly": true
+    },
+    {
+      "key": "total_amount",
+      "label": "申请总金额",
+      "value": "¥18,600.00",
+      "readonly": true
+    },
+    {
+      "key": "budget_code",
+      "label": "预算科目",
+      "value": "RD-2026-Q2-EQ",
+      "readonly": false
+    },
+    {
+      "key": "reason",
+      "label": "采购事由",
+      "value": "补充自动化测试机柜与显示器，支撑新版本压测。",
+      "readonly": false,
+      "multiline": true
+    }
+  ],
+  "items": [
+    {
+      "id": "item_1",
+      "name": "测试机柜 24U",
+      "spec": "标准静音款",
+      "qty": 1,
+      "unit_price": 6800
+    },
+    {
+      "id": "item_2",
+      "name": "27寸 4K 显示器",
+      "spec": "IPS 专业版",
+      "qty": 4,
+      "unit_price": 2450
+    },
+    {
+      "id": "item_3",
+      "name": "千兆测试交换机",
+      "spec": "24口网管型",
+      "qty": 1,
+      "unit_price": 2000
+    }
+  ],
+  "review_history": [
+    {
+      "id": "hist_1",
+      "time": "2026-04-18 09:40",
+      "actor": "林舟",
+      "node": "发起申请",
+      "action": "提交",
+      "note": "申请研发测试环境设备采购。"
+    },
+    {
+      "id": "hist_2",
+      "time": "2026-04-18 10:15",
+      "actor": "陈默",
+      "node": "直属主管审批",
+      "action": "通过",
+      "note": "业务需要明确，同意采购。"
+    },
+    {
+      "id": "hist_3",
+      "time": "2026-04-18 14:32",
+      "actor": "周明",
+      "node": "财务复核",
+      "action": "驳回",
+      "note": "请补充预算归属说明，并核对显示器采购数量是否超出 Q2 额度。"
+    }
+  ],
+  "controls": [
+    {
+      "id": "btn_export",
+      "anchor_id": "btn_export",
+      "label": "导出单据",
+      "style": "secondary",
+      "visible_roles": ["submitter", "approver"],
+      "simulated_notice": "模拟行为：触发导出 PDF（本次变更未修改此控件）。"
+    },
+    {
+      "id": "btn_copy_new",
+      "anchor_id": "btn_copy_new",
+      "label": "复制为新申请",
+      "style": "secondary",
+      "visible_roles": ["submitter"],
+      "simulated_notice": "模拟行为：复制当前内容为新草稿单（原有兜底入口，保持可用）。"
+    }
+  ],
+  "unknown_fields": [
+    "后端按钮权限校验与接口鉴权方式未在截图和规则文档中给出，本原型仅做前端产品规则模拟。"
+  ]
+}

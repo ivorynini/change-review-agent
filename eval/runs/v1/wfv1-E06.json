@@ -1,0 +1,498 @@
+{
+  "case_id": "E06",
+  "stopped_for_clarification": false,
+  "questions_asked": [],
+  "conflicts_identified": [
+    {
+      "id": "C-01",
+      "rule_ref": "examples/expense-withdraw-cleanup/inputs/rules.md · 第 2 节 规则 FIN-02（财务阶段锁定撤回）",
+      "description": "既有规则 FIN-02 规定进入「财务审核」后报销单默认锁定、申请人不可自行撤回。财务已拍板将其处理为 FIN-02 的受限例外：仅报销申请人在「财务审核中」可撤回修改并重新提交，财务审批人不可代操作，且不影响后续「出纳打款」阶段锁定。",
+      "resolution_status": "resolved"
+    },
+    {
+      "id": "C-02",
+      "rule_ref": "examples/expense-withdraw-cleanup/inputs/rules.md · 第 2 节 规则 URGE-01（加急催办）",
+      "description": "既有规则 URGE-01 允许申请人在审批中点击右上角「加急催办」向当前审批人发送催办消息。本次已拍板彻底移除「加急催办」按钮（Before 存在，After 移除）。",
+      "resolution_status": "resolved"
+    }
+  ],
+  "unsupported_flagged": [],
+  "validator_ok": true,
+  "validator_errors": [],
+  "changes": {
+    "schema_version": "1.0",
+    "case_id": "expense-withdraw-cleanup",
+    "title": "差旅报销单支持财务审核中撤回修改、移除加急催办并同步后台待办通知",
+    "created_at": "2026-12-31T16:50:00+08:00",
+    "input_refs": {
+      "screenshot": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+      "rules": "examples/expense-withdraw-cleanup/inputs/rules.md",
+      "request": "eval/cases/dev-cases.json#E06"
+    },
+    "evidence": {
+      "visual": [
+        {
+          "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+          "region": "顶部状态与提示横幅（initial_status / status_banner）",
+          "summary": "报销单 EXP-2026-0912 当前处于「财务审核中」，横幅提示按 FIN-02 进入财务审核后申请人不可自行撤回。"
+        },
+        {
+          "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+          "region": "顶部操作按钮区（controls）",
+          "summary": "Before 基线包含「打印报销单」（applicant/finance 可见）和「加急催办」（anchor_id: btn_urge，仅 applicant 可见），无「撤回修改」入口。"
+        },
+        {
+          "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+          "region": "审批进度、基础信息、费用明细与历史记录区",
+          "summary": "展示三级节点（部门主管审批已通过、财务审核当前节点、出纳打款待处理）、5 个基础字段（单号/申请人/总金额只读，发票抬头与出差事由可配）、3 条费用明细及 2 条历史审批记录。"
+        }
+      ],
+      "documented": [
+        {
+          "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+          "region": "第 1-3 节 审批流程节点、控制规则与角色说明",
+          "summary": "定义三级审批节点及 FIN-02（财务阶段锁定撤回）、URGE-01（加急催办）、HIST-02（审批记录留痕不可删除）规则。"
+        },
+        {
+          "filename": "eval/cases/dev-cases.json#E06",
+          "region": "财务已拍板方案 1-3",
+          "summary": "1）作为 FIN-02 受限例外，仅报销申请人在财务审核中可见「撤回修改」，进入编辑态可改发票抬头、出差事由与费用数量，保存并重提后状态变为「待主管审批」并从第 1 节点重跑、完整保留原有历史并追加重提记录；2）彻底移除顶部「加急催办」；3）撤回生效时后台释放财务审批人待办并发送站内信提醒（PRD-only）。其余控件与字段不变。"
+        }
+      ],
+      "assumptions": [
+        {
+          "label": "illustrative",
+          "description": "编辑态辅助按钮「取消编辑」、提示横幅更新文案与提交成功 toast 为示意性文案，不改变既定业务规则。"
+        },
+        {
+          "label": "illustrative",
+          "description": "站内信推送通道与待办中心异步同步延迟未在输入中说明，详情页仅通过 PRD-only 规则记录；角色切换仅用于前端产品规则模拟。"
+        }
+      ]
+    },
+    "conflicts": [
+      {
+        "id": "C-01",
+        "rule_ref": "examples/expense-withdraw-cleanup/inputs/rules.md · 第 2 节 规则 FIN-02",
+        "description": "允许报销申请人在「财务审核中」撤回修改并重提，与旧规则 FIN-02「进入财务审核后锁定撤回」冲突；已拍板建模为 FIN-02 的受限例外，仅限报销申请人在财务审核中触发，财务审批人不可代撤回。",
+        "resolution_status": "resolved"
+      },
+      {
+        "id": "C-02",
+        "rule_ref": "examples/expense-withdraw-cleanup/inputs/rules.md · 第 2 节 规则 URGE-01",
+        "description": "彻底移除「加急催办」按钮与旧规则 URGE-01 冲突；已拍板废止该控件，Before 保留对照、After 彻底移除。",
+        "resolution_status": "resolved"
+      }
+    ],
+    "open_questions": [],
+    "unsupported_requests": [],
+    "changes": [
+      {
+        "id": "R-01",
+        "kind": "add",
+        "title": "财务审核中为报销申请人新增「撤回修改」入口",
+        "summary": "作为 FIN-02 的受限例外，仅报销申请人在「财务审核中」可见「撤回修改」主按钮，财务审批人不可见。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+            "region": "第 2 节 规则 FIN-02 / 第 3 节 角色说明",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "顶部操作区（controls）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E06",
+            "region": "规则 1",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "按规则 FIN-02，差旅报销单进入「财务审核」后默认锁定，申请人不可自行撤回，详情页顶部无「撤回修改」按钮。",
+        "after_rule": "作为 FIN-02 的受限例外，在「财务审核中」状态仅对报销申请人展示「撤回修改」主按钮，财务审批人视角不可见；「打印报销单」按钮保持不变。",
+        "trigger": "报销申请人（applicant）查看「财务审核中」差旅报销单详情页并点击「撤回修改」。",
+        "action": "系统校验当前角色为报销申请人且处于财务审核中后，将页面切换至原单编辑态并载入可编辑字段与明细草稿。",
+        "result": "页面进入编辑态；财务审批人视角下不展示「撤回修改」按钮。",
+        "exception": "财务审批人（finance）不可见亦不可代申请人撤回或修改；重新提交进入「待主管审批」或其他未授权阶段不适用此受限例外。",
+        "scenarios": [
+          "报销申请人查看 After 视图「财务审核中」场景，可见「撤回修改」主按钮和「打印报销单」。",
+          "切换至财务审批人视角，仅可见「打印报销单」，不可见「撤回修改」。"
+        ],
+        "acceptance_criteria": [
+          "After 视图「财务审核中」状态下，报销申请人可见「撤回修改」按钮，点击进入编辑态。",
+          "财务审批人视角不可见「撤回修改」按钮。",
+          "「打印报销单」在两种角色下保持可用且位置不变。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "finance_review_after",
+          "anchor_id": "btn_withdraw_edit",
+          "role_id": "applicant"
+        }
+      },
+      {
+        "id": "R-02",
+        "kind": "add",
+        "title": "编辑态开放发票抬头、出差事由与费用数量修改",
+        "summary": "撤回进入编辑态后，报销申请人可修改发票抬头、出差事由及费用明细数量，其余字段保持只读。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "基础信息区（meta_fields）与费用明细表（items）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E06",
+            "region": "规则 1",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "财务审核中报销单不支持在线编辑，发票抬头、出差事由与费用明细均处于只读锁定状态。",
+        "after_rule": "点击「撤回修改」进入编辑态后，开放「发票抬头（invoice_title）」「出差事由（reason）」与费用明细数量（qty）编辑，报销单号、报销申请人保持只读，总金额随明细数量重算；提供「保存并重新提交」与「取消编辑」操作。",
+        "trigger": "报销申请人在编辑态修改发票抬头、出差事由或费用数量后，点击「保存并重新提交」或「取消编辑」。",
+        "action": "点击「保存并重新提交」校验关键字段非空后保存并提交重审；点击「取消编辑」放弃未保存修改并返回「财务审核中」视图。",
+        "result": "保存提交后写入修改内容并重算报销总金额；取消编辑则恢复修改前数据。",
+        "exception": "报销单号（EXP-2026-0912）与报销申请人保持只读不可修改；财务审批人无编辑入口。",
+        "scenarios": [
+          "报销申请人在编辑态修改发票抬头、出差事由和费用明细数量，总金额随数量联动重算。",
+          "点击「取消编辑」放弃草稿并返回「财务审核中」场景。"
+        ],
+        "acceptance_criteria": [
+          "编辑态仅开放 invoice_title、reason 与费用明细数量 qty，单号与申请人只读。",
+          "点击「保存并重新提交」保存新值并重算总金额；点击「取消编辑」恢复原值。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "editing",
+          "anchor_id": "btn_submit_resubmit",
+          "role_id": "applicant"
+        }
+      },
+      {
+        "id": "R-03",
+        "kind": "modify",
+        "title": "重新提交后变为「待主管审批」、从第 1 节点重跑并保留历史记录",
+        "summary": "保存并重新提交后状态变更为「待主管审批」，从第 1 节点「部门主管审批」重跑，完整保留原有历史并追加重提记录。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+            "region": "第 1 节 审批流程节点 / 第 2 节 规则 HIST-02",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "审批进度区（approval_flow）与历史记录区（review_history）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E06",
+            "region": "规则 1",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "单据停留在第 2 节点「财务审核」，历史记录区留存提交与主管审批通过 2 条记录，不支持撤回重跑。",
+        "after_rule": "保存并重新提交后，单据状态变更为「待主管审批」，审批进度重置为从第 1 节点「部门主管审批」重新开始（node_1 为当前节点，node_2 与 node_3 为待处理），同时遵循 HIST-02 完整保留原有 2 条历史审批记录并追加 1 条重提操作记录。",
+        "trigger": "报销申请人在编辑态点击「保存并重新提交」且校验通过。",
+        "action": "更新单据状态为「待主管审批」，重置审批进度至第 1 节点，在原有 review_history 末尾追加重提记录。",
+        "result": "页面展示「待主管审批」状态、第 1 节点激活态以及包含原 2 条记录与新增 1 条重提记录的完整历史。",
+        "exception": "不可删除或覆盖原有的主管审批通过等历史记录（遵循 HIST-02），且不跳过部门主管审批节点。",
+        "scenarios": [
+          "报销申请人保存并重新提交后，状态徽标变为「待主管审批」，节点 1「部门主管审批」变为当前节点。",
+          "核对底部历史记录区，原 eh_1、eh_2 两条记录完整保留并追加一条重提记录。"
+        ],
+        "acceptance_criteria": [
+          "重提后状态徽标为「待主管审批」。",
+          "审批进度条节点 1 为 active，节点 2 与节点 3 为 pending。",
+          "历史记录区完整保留原 2 条记录并新增 1 条重提记录。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "after",
+          "scene_id": "resubmitted",
+          "anchor_id": "approval_flow",
+          "role_id": "applicant"
+        }
+      },
+      {
+        "id": "R-04",
+        "kind": "remove",
+        "title": "彻底移除顶部「加急催办」按钮",
+        "summary": "废止 URGE-01，在 After 视图所有场景中彻底移除右上角「加急催办」按钮，保留「打印报销单」不变。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/expense-withdraw-cleanup/inputs/rules.md",
+            "region": "第 2 节 规则 URGE-01（加急催办）",
+            "type": "documented"
+          },
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "顶部操作区（controls · btn_urge）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E06",
+            "region": "规则 2",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "按规则 URGE-01，审批中状态下报销申请人在详情页顶部操作区可见「加急催办」按钮（btn_urge）。",
+        "after_rule": "彻底移除顶部「加急催办」按钮（Before 视图可见、After 视图所有场景及所有角色均不再存在），保留「打印报销单」按钮不变。",
+        "trigger": "任意角色在 After 视图打开差旅报销单详情页。",
+        "action": "渲染器在 After 视图操作栏不再渲染 btn_urge 控件。",
+        "result": "Before 视图保留「加急催办」并标记待删除（R-04）；After 视图彻底无「加急催办」入口。",
+        "exception": "不影响「打印报销单」与新增的「撤回修改」操作按钮。",
+        "scenarios": [
+          "切换至 Before 视图（报销申请人角色），可见「加急催办」按钮并带有 R-04 变更标记。",
+          "切换至 After 视图的所有场景与角色，顶部操作区均不存在「加急催办」按钮。"
+        ],
+        "acceptance_criteria": [
+          "Before 视图中 btn_urge 存在且可定位到 R-04。",
+          "After 视图全部 3 个场景中均不存在 btn_urge 控件。",
+          "「打印报销单」保持可见可用。"
+        ],
+        "target": {
+          "mode": "visual",
+          "view": "before",
+          "scene_id": "finance_review_after",
+          "anchor_id": "btn_urge",
+          "role_id": "applicant"
+        }
+      },
+      {
+        "id": "R-05",
+        "kind": "add",
+        "title": "撤回生效时后台释放财务审批人待办并发送站内信提醒",
+        "summary": "纯行为规则（PRD-only）：报销单撤回生效后，后台释放当前财务审批人待办任务并发送站内信提醒。",
+        "status": "pending",
+        "evidence_refs": [
+          {
+            "filename": "examples/expense-withdraw-cleanup/fixture/baseline.json",
+            "region": "unknown_fields（站内信推送通道与待办中心说明）",
+            "type": "visual"
+          },
+          {
+            "filename": "eval/cases/dev-cases.json#E06",
+            "region": "规则 3",
+            "type": "clarification"
+          }
+        ],
+        "before_rule": "因财务审核中不允许申请人自行撤回，系统不存在撤回触发的待办释放与站内信提醒逻辑。",
+        "after_rule": "报销申请人撤回操作生效时，后端自动释放当前财务审批人（节点 2）的待办审批任务，并向该财务审批人发送站内信提醒告知单据已被申请人撤回。",
+        "trigger": "报销申请人发起撤回修改并生效。",
+        "action": "后台任务关闭/释放当前财务审批人的待办记录，并调用站内信服务发送撤回提醒消息。",
+        "result": "财务审批人待办列表中该单据待办被移除，同时收到单据撤回站内信提醒；详情页本身不新增独立视觉控件。",
+        "exception": "本规则为后端待办与消息副作用，离线评审原型不做真实消息推送或待办中心联动。",
+        "scenarios": [
+          "报销申请人执行撤回修改并生效后，财务审批人待办中心不再显示该单据待审批任务，且站内信收件箱收到撤回提醒。"
+        ],
+        "acceptance_criteria": [
+          "撤回生效后当前财务审批人待办被释放，避免审批已撤回单据。",
+          "财务审批人收到明确标注单号 EXP-2026-0912 的站内信撤回提醒。",
+          "该规则在变更清单中以 prd_only 方式清晰留痕，不虚构页面控件。"
+        ],
+        "target": {
+          "mode": "prd_only",
+          "reason": "释放财务审批人待办与发送站内信属于后台异步任务及站外待办/消息中心行为，差旅报销单详情页无独立视觉控件或锚点。"
+        }
+      }
+    ]
+  },
+  "prototype": {
+    "schema_version": "1.0",
+    "case_id": "expense-withdraw-cleanup",
+    "page_family": "b2b-detail-page",
+    "initial_view": "after",
+    "initial_role_id": "applicant",
+    "initial_scene_id": "finance_review_after",
+    "before_overrides": {
+      "btn_urge": "R-04"
+    },
+    "scenes": [
+      {
+        "id": "finance_review_after",
+        "label": "财务审核中（支持撤回修改）",
+        "description": "FIN-02 受限例外：仅报销申请人可见「撤回修改」；已彻底移除「加急催办」按钮。",
+        "status": {
+          "code": "finance_review",
+          "label": "财务审核中",
+          "tone": "info"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "info",
+          "title": "当前处于财务审核阶段（申请人可撤回修改）",
+          "text": "作为 FIN-02 的受限例外，仅报销申请人可点击「撤回修改」编辑后重新提交；顶部「加急催办」入口已移除。",
+          "change_ids": ["R-01"]
+        },
+        "approval_flow": {
+          "anchor_id": "approval_flow",
+          "nodes": [
+            { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "approved", "time": "2026-05-06 13:10" },
+            { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "active", "time": "当前节点" },
+            { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+          ]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "controls": [
+          {
+            "id": "btn_withdraw_edit",
+            "anchor_id": "btn_withdraw_edit",
+            "label": "撤回修改",
+            "style": "primary",
+            "visible_roles": ["applicant"],
+            "change_ids": ["R-01"],
+            "action": {
+              "type": "open_editor",
+              "target_scene_id": "editing",
+              "change_id": "R-01"
+            }
+          },
+          {
+            "id": "btn_print",
+            "anchor_id": "btn_print",
+            "label": "打印报销单",
+            "style": "secondary",
+            "visible_roles": ["applicant", "finance"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+            }
+          }
+        ],
+        "anchors": [],
+        "preserve_history": true
+      },
+      {
+        "id": "editing",
+        "label": "撤回编辑态",
+        "description": "开放发票抬头、出差事由与费用明细数量编辑，单号与申请人只读。",
+        "status": {
+          "code": "editing",
+          "label": "撤回修改中",
+          "tone": "warning"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "warning",
+          "title": "正在撤回修改差旅报销单（EXP-2026-0912）",
+          "text": "可修改发票抬头、出差事由及费用明细数量；保存并重新提交后将释放原财务审批待办、发送站内信提醒（PRD-only R-05）并从部门主管审批重跑。",
+          "change_ids": ["R-02"]
+        },
+        "approval_flow": {
+          "anchor_id": "approval_flow",
+          "nodes": [
+            { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "approved", "time": "2026-05-06 13:10" },
+            { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "active", "time": "撤回修改中" },
+            { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+          ]
+        },
+        "editable": true,
+        "editable_fields": ["invoice_title", "reason"],
+        "editable_items": true,
+        "controls": [
+          {
+            "id": "btn_submit_resubmit",
+            "anchor_id": "btn_submit_resubmit",
+            "label": "保存并重新提交",
+            "style": "primary",
+            "visible_roles": ["applicant"],
+            "change_ids": ["R-02", "R-03"],
+            "action": {
+              "type": "submit_transition",
+              "target_scene_id": "resubmitted",
+              "change_id": "R-02",
+              "require_non_empty": ["invoice_title", "reason"],
+              "preserve_history": true,
+              "append_history": {
+                "actor_from_role": true,
+                "node": "撤回重提",
+                "action": "撤回修改并重提",
+                "note_prefix": "撤回修改后重新提交："
+              },
+              "toast": "已保存修改并重新提交，状态变更为「待主管审批」并从第 1 节点重跑（后台同步释放财务审批人待办并发送站内信）。"
+            }
+          },
+          {
+            "id": "btn_cancel_edit",
+            "anchor_id": "btn_cancel_edit",
+            "label": "取消编辑",
+            "style": "secondary",
+            "visible_roles": ["applicant"],
+            "change_ids": ["R-02"],
+            "action": {
+              "type": "cancel_edit",
+              "target_scene_id": "finance_review_after"
+            }
+          },
+          {
+            "id": "btn_print",
+            "anchor_id": "btn_print",
+            "label": "打印报销单",
+            "style": "secondary",
+            "visible_roles": ["applicant", "finance"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+            }
+          }
+        ],
+        "anchors": [],
+        "preserve_history": true
+      },
+      {
+        "id": "resubmitted",
+        "label": "重新提交后（待主管审批）",
+        "description": "状态变更为待主管审批，从第 1 节点部门主管审批重跑，保留原有历史并追加重提记录。",
+        "status": {
+          "code": "pending_manager",
+          "label": "待主管审批",
+          "tone": "info"
+        },
+        "banner": {
+          "anchor_id": "status_banner",
+          "tone": "info",
+          "title": "已撤回修改并重新提交，当前待部门主管审批",
+          "text": "审批流程已从第 1 节点「部门主管审批」重跑，原历史审批记录完整保留并已追加重提记录；后台同步释放原财务审批待办并发送站内信提醒。",
+          "change_ids": ["R-03"]
+        },
+        "approval_flow": {
+          "anchor_id": "approval_flow",
+          "nodes": [
+            { "id": "node_1", "name": "部门主管审批", "owner": "许帆", "status": "active", "time": "当前节点" },
+            { "id": "node_2", "name": "财务审核", "owner": "高远", "status": "pending", "time": "" },
+            { "id": "node_3", "name": "出纳打款", "owner": "出纳组", "status": "pending", "time": "" }
+          ],
+          "change_ids": ["R-03"]
+        },
+        "editable": false,
+        "editable_fields": [],
+        "editable_items": false,
+        "controls": [
+          {
+            "id": "btn_print",
+            "anchor_id": "btn_print",
+            "label": "打印报销单",
+            "style": "secondary",
+            "visible_roles": ["applicant", "finance"],
+            "action": {
+              "type": "simulated_notice",
+              "message": "模拟行为：打开报销单打印预览（本次变更未修改此控件）。"
+            }
+          }
+        ],
+        "anchors": [],
+        "preserve_history": true
+      }
+    ]
+  },
+  "elapsed_seconds": 68
+}
